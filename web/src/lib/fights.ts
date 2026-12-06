@@ -1,4 +1,5 @@
 import type { FightView } from './api';
+import { m } from '#lib/paraglide/messages.js';
 
 type Json = unknown;
 
@@ -187,4 +188,4 @@ export const categoryTone = (category: string | null) =>
 	(category && CATEGORY_TONES[category]) || 'neutral';
 
 export const enemyList = (enemies: string[]): string =>
-	enemies.length ? enemies.join(', ') : 'nothing named';
+	enemies.length ? enemies.join(', ') : m.char_nothing_named();

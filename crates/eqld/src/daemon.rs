@@ -8,6 +8,7 @@ use crate::{
 };
 use eql_core::{
     api::{HarvestDoc, InventoryUpload, LogBatch},
+    clock::{self, SharedClock},
     inventory,
 };
 use serde::Serialize;
@@ -206,6 +207,7 @@ pub struct Daemon {
     last_locations: HashMap<String, Option<logs::LastLocation>>,
     diag: Option<Diag>,
     diag_note: Notice,
+    clock: SharedClock,
 }
 
 #[derive(Debug, Clone)]
@@ -315,6 +317,7 @@ impl Daemon {
             last_locations: HashMap::new(),
             diag: None,
             diag_note: Notice::new(),
+            clock: clock::system(),
         })
     }
 
@@ -483,7 +486,7 @@ impl Daemon {
             self.installed.is_some(),
             settings.auto_install,
             self.next_install,
-            std::time::Instant::now(),
+            self.clock.instant(),
         ) {
             InstallStep::NotWanted => {
                 self.next_install = None;
@@ -522,7 +525,7 @@ impl Daemon {
             Err(err) => {
                 let delay = self.install_backoff.delay();
                 self.install_backoff.fail();
-                self.next_install = Some(std::time::Instant::now() + delay);
+                self.next_install = Some(self.clock.instant() + delay);
                 if self.install_note.report(err.to_string()) {
                     tracing::error!(
                         %err,
@@ -535,13 +538,22 @@ impl Daemon {
         }
     }
 
+    pub fn with_clock(mut self, clock: SharedClock) -> Self {
+        self.clock = clock;
+        self
+    }
+
+    fn since(&self, at: std::time::Instant) -> Duration {
+        self.clock.instant().saturating_duration_since(at)
+    }
+
     pub fn runner(&self) -> Option<&crate::tools::Runner> {
         self.runner.as_ref()
     }
 
     fn replay_due(&self) -> bool {
         self.last_replay
-            .is_none_or(|at| at.elapsed() >= self.config.tools.log_reader.replay_interval())
+            .is_none_or(|at| self.since(at) >= self.config.tools.log_reader.replay_interval())
     }
 
     async fn run_replay(&mut self, root: &Path, report: &mut TickReport) -> bool {
@@ -554,7 +566,7 @@ impl Daemon {
         let Ok(paths) = logs::scan(root) else {
             return false;
         };
-        self.last_replay = Some(std::time::Instant::now());
+        self.last_replay = Some(self.clock.instant());
         if let Some(runner) = self.runner.clone() {
             let replayed = crate::tools::replay_all(
                 &runner,
@@ -664,7 +676,7 @@ impl Daemon {
                     FightsState {
                         last_start_wall_ms,
                         uploaded: previous.uploaded + count,
-                        uploaded_at: unix_secs(SystemTime::now()),
+                        uploaded_at: unix_secs(self.clock.now()),
                     },
                 );
                 tracing::info!(%character, %server, fights = count, status = status.as_u16(), "uploaded fights");
@@ -771,11 +783,11 @@ impl Daemon {
         }
         if self
             .last_export_check
-            .is_some_and(|at| at.elapsed() < settings.check_interval())
+            .is_some_and(|at| self.since(at) < settings.check_interval())
         {
             return false;
         }
-        self.last_export_check = Some(std::time::Instant::now());
+        self.last_export_check = Some(self.clock.instant());
 
         let Some(screen) = settings.screen.or_else(|| crate::export::resolution(root)) else {
             self.note_export(&crate::export::ExportError::NoResolution.to_string());
@@ -817,7 +829,7 @@ impl Daemon {
             return false;
         };
 
-        let now = unix_secs(SystemTime::now()).unwrap_or_default();
+        let now = unix_secs(self.clock.now()).unwrap_or_default();
         let mut dirty = false;
         let mut notes = Vec::new();
         for (character, server) in crate::socials::characters(root) {
@@ -915,7 +927,7 @@ impl Daemon {
         let Some((_, sizes)) = self.export_sizes.clone() else {
             return;
         };
-        let now = unix_secs(SystemTime::now()).unwrap_or_default();
+        let now = unix_secs(self.clock.now()).unwrap_or_default();
         for (character, server) in crate::socials::characters(root) {
             let path = crate::export::ui_ini_path(root, &character, &server);
             let Ok(text) = std::fs::read_to_string(&path) else {
@@ -975,11 +987,11 @@ impl Daemon {
         };
         if self
             .last_skin_check
-            .is_some_and(|at| at.elapsed() < settings.check_interval())
+            .is_some_and(|at| self.since(at) < settings.check_interval())
         {
             return false;
         }
-        self.last_skin_check = Some(std::time::Instant::now());
+        self.last_skin_check = Some(self.clock.instant());
 
         let args = match settings.channel() {
             Some(channel) => match self.resolve_channel(root, channel).await {
@@ -1030,7 +1042,7 @@ impl Daemon {
                     ini_digest: closed.then(|| digest.clone()),
                     digest,
                     installed: installed.clone(),
-                    installed_at: unix_secs(SystemTime::now()),
+                    installed_at: unix_secs(self.clock.now()),
                 });
                 tracing::info!(
                     layout = %args.layout,
@@ -1265,7 +1277,7 @@ impl Daemon {
         let entry_count = upload.entries.len();
         tracing::info!(character = %character, server = %server, entries = entry_count, "uploading inventory");
         let outcome = self.send(self.config.endpoint(), &upload).await;
-        let now = unix_secs(SystemTime::now());
+        let now = unix_secs(self.clock.now());
 
         let last_status = match &outcome {
             Ok(status) if status.is_success() => {
@@ -1579,7 +1591,7 @@ impl Daemon {
             "uploading harvest doc"
         );
         let outcome = self.send(self.config.harvest_endpoint(), &upload).await;
-        let now = unix_secs(SystemTime::now());
+        let now = unix_secs(self.clock.now());
 
         let last_status = match &outcome {
             Ok(status) if status.is_success() => {

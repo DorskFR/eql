@@ -1,0 +1,497 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "eql",
+	"nav_layouts": "Layouts",
+	"nav_devices": "Devices",
+	"version_server": "server {version}",
+	"version_ui": "ui {version}",
+	"common_retry": "Retry",
+	"common_refreshing": "Refreshing",
+	"common_back": "Back",
+	"common_machine_token": "Machine token",
+	"common_load_older": "Load older",
+	"common_stat_ac": "AC",
+	"common_stat_hp": "HP",
+	"common_stat_mana": "Mana",
+	"common_stat_mana_caps": "MANA",
+	"common_stat_resist": "SV {resist}",
+	"home_title": "Characters",
+	"home_col_character": "Character",
+	"home_col_server": "Server",
+	"home_col_last_synced": "Last synced",
+	"home_col_snapshots": "Snapshots",
+	"home_loading": "Loading characters…",
+	"home_error_title": "Could not load characters",
+	"home_empty": "No characters have synced yet.",
+	"home_never": "never",
+	"devices_title": "Devices",
+	"devices_token_hint": "Kept in this browser only.",
+	"devices_loading": "Loading…",
+	"devices_load": "Load",
+	"devices_empty_title": "No devices yet",
+	"devices_empty_description": "Load with the machine token, or wait for an eqld with [log] upload on to check in.",
+	"devices_last_seen": "Last seen {when}",
+	"devices_sessions_on": "Sessions on {device}",
+	"devices_lines": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 line",
+				"nPlural=other": "{n} lines"
+			}
+		}
+	],
+	"devices_dropped": "{n} dropped",
+	"devices_filter": "Filter",
+	"devices_filter_placeholder": "warn",
+	"devices_dropped_warning": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 line was dropped before upload; this session is incomplete.",
+				"nPlural=other": "{n} lines were dropped before upload; this session is incomplete."
+			}
+		}
+	],
+	"layouts_title": "Layouts",
+	"layouts_clone_default": "Clone default",
+	"layouts_col_layout": "Layout",
+	"layouts_col_windows": "Windows",
+	"layouts_col_screen": "Screen",
+	"layouts_col_updated": "Updated",
+	"layouts_loading": "Loading layouts…",
+	"layouts_error_title": "Could not load layouts",
+	"layouts_empty_title": "No layouts yet",
+	"layouts_empty_description": "Start from the dorskui template and drag the windows where you want them.",
+	"layouts_clone_title": "Clone the default layout",
+	"layouts_name_label": "Layout name",
+	"layouts_token_hint": "Stored in this browser only; a stopgap until eqls has real auth.",
+	"layouts_cancel": "Cancel",
+	"layouts_creating": "Creating…",
+	"layouts_create": "Create",
+	"designer_loading": "Loading layout…",
+	"designer_error_title": "Could not load this layout",
+	"designer_skin_name": "Skin name",
+	"designer_token_hint": "Stopgap: kept in this browser only.",
+	"designer_saving": "Saving…",
+	"designer_save": "Save",
+	"designer_download_bundle": "Download bundle",
+	"designer_copy_loadskin": "Copy /loadskin",
+	"designer_saved": "Saved",
+	"designer_saved_with_problems": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "Saved with 1 problem",
+				"nPlural=other": "Saved with {n} problems"
+			}
+		}
+	],
+	"designer_canvas_label": "Layout canvas",
+	"designer_resize_label": "{window} resize",
+	"designer_no_selection": "No selection",
+	"designer_x": "X",
+	"designer_y": "Y",
+	"designer_width": "Width",
+	"designer_height": "Height",
+	"designer_hidden": "Hidden",
+	"designer_hide": "Hide",
+	"designer_transparent": "Transparent",
+	"designer_make_transparent": "Make transparent",
+	"designer_pick_window": "Pick a window on the canvas.",
+	"designer_other_hidden": "Other hidden panels",
+	"designer_other_hidden_description": "Ini sections the layout does not place — toolbars, the map, the stance bar.",
+	"designer_section": "Section",
+	"designer_problems": "Problems",
+	"designer_no_problems": "No overlaps, nothing offscreen.",
+	"designer_screen_width": "Screen width",
+	"designer_screen_height": "Screen height",
+	"item_back": "« Back",
+	"item_loading": "Consulting the item database…",
+	"item_not_found": "Item not in the database — nothing scraped from eqlwiki matches this name yet.",
+	"item_slot": "Slot: {slots}",
+	"item_skill": "Skill: {skill}",
+	"item_atk_delay": "Atk Delay: {delay}",
+	"item_dmg": "DMG: {damage}",
+	"item_ratio": "(ratio {ratio})",
+	"item_backstab": "Backstab DMG: {damage}",
+	"item_range": "Range: {range}",
+	"item_ac": "AC: {ac}",
+	"item_stat_end": "END",
+	"item_stat_hp_regen": "HP REGEN",
+	"item_stat_mana_regen": "MANA REGEN",
+	"item_haste": "Haste: +{haste}%",
+	"item_weight_reduction": "Weight Reduction: {value}%",
+	"item_capacity": "Capacity: {capacity}",
+	"item_size_capacity": "Size Capacity: {capacity}",
+	"item_charges": "Charges: {charges}",
+	"item_weight": "WT: {weight}",
+	"item_size": "Size: {size}",
+	"item_class": "Class: {classes}",
+	"item_race": "Race: {races}",
+	"item_all": "ALL",
+	"item_deity": "Deity: {deity}",
+	"item_worn_effect": "Worn Effect: {name}",
+	"item_effect": "Effect: {name}",
+	"item_casting_time": "(Casting Time: {time})",
+	"item_effect_level": "at Level {level}",
+	"item_cooldown": "— cooldown {seconds}s",
+	"item_focus_effect": "Focus Effect: {name}",
+	"item_required_level": "Required level of {level}.",
+	"item_era": "Era: {era}",
+	"item_merge_tier": "merge tier +{tier} applied",
+	"item_view_wiki": "view on eqlwiki ↗",
+	"item_open_page": "open page",
+	"item_scraped": "scraped",
+	"item_flag_magic": "Magic",
+	"item_flag_lore": "Lore",
+	"item_flag_no_drop": "No Drop",
+	"item_flag_no_trade": "No Trade",
+	"item_flag_quest": "Quest",
+	"item_flag_temporary": "Temporary",
+	"item_flag_expendable": "Expendable",
+	"item_resist_fire": "Fire",
+	"item_resist_cold": "Cold",
+	"item_resist_magic": "Magic",
+	"item_resist_disease": "Disease",
+	"item_resist_poison": "Poison",
+	"item_attr_str": "STR",
+	"item_attr_sta": "STA",
+	"item_attr_agi": "AGI",
+	"item_attr_dex": "DEX",
+	"item_attr_wis": "WIS",
+	"item_attr_int": "INT",
+	"item_attr_cha": "CHA",
+	"char_level": "Level {level}",
+	"char_level_classes": "Level {level} {classes}",
+	"char_from_logs": "(from logs)",
+	"char_last_synced": "last synced",
+	"char_loadout": "Loadout",
+	"char_no_dump": "no dump",
+	"char_loading_inventory": "Loading inventory…",
+	"char_inventory_error_title": "No inventory for this character",
+	"char_identity_unknown": "Race and class unknown — press the EQLD social in game, or type /who",
+	"char_vitals": "Vitals",
+	"char_vitals_from_gear": "Vitals · from gear",
+	"char_vitals_note": "HP and mana estimated with the classic formulas from level, class and attributes; endurance and AC are gear only.",
+	"char_stat_end": "End",
+	"char_stat_haste_caps": "HASTE",
+	"char_attributes": "Attributes",
+	"char_attributes_from_gear": "Attributes · from gear",
+	"char_attributes_note": "Race and class base plus gear — points allocated at character creation are not in the dumps.",
+	"char_resists_from_gear": "Resists · from gear",
+	"char_equipment": "Equipment",
+	"char_items_known": "{known} of {total} items known",
+	"char_equipped_weight": "EQUIPPED WEIGHT",
+	"char_tabs_label": "Inventory containers",
+	"char_tab_stats": "Stats",
+	"char_tab_bis": "Best in Slot",
+	"char_tab_general": "General ({n})",
+	"char_tab_bank": "Bank ({n})",
+	"char_tab_events": "Events",
+	"char_tab_fights": "Fights",
+	"char_tab_atlas": "Atlas",
+	"char_tab_quests": "Quests",
+	"char_tab_lifetime": "Lifetime",
+	"char_general_empty": "General inventory is empty.",
+	"char_bank_empty": "Bank is empty.",
+	"char_not_in_db": "not in the item database",
+	"char_tooltip_dmg_dly": "DMG {damage} / DLY {delay}",
+	"char_tooltip_weight": "WT {weight}",
+	"char_bag_slot": "Slot {n}",
+	"char_bis_loading": "Searching the item database…",
+	"char_bis_error": "Best-in-slot lookup failed: {error}",
+	"char_bis_note": "Top classic-era candidates from the eqlwiki item database for this loadout ({classes}{level}). Expansion-tagged items are excluded. Base values — merging adds up to +10% per tier on top.",
+	"char_bis_note_level": ", level {level}",
+	"char_any_class": "any class",
+	"char_bis_no_candidates": "No usable items known for this slot.",
+	"char_bis_equipped": "equipped",
+	"char_bis_wiki": "wiki ↗",
+	"char_empty_bag": "empty bag",
+	"char_not_container": "not a container",
+	"char_weapon_empty": "empty",
+	"char_weapon_ratio": "ratio {ratio}",
+	"char_weapons": "Weapons",
+	"char_primary": "Primary",
+	"char_secondary": "Secondary",
+	"char_loading_stats": "Loading stats…",
+	"char_stats_error_title": "No derived stats",
+	"char_no_snapshot": "This character has no snapshot yet.",
+	"char_stats_note_merge": "Gear values include merge (+N) tier bonuses.",
+	"char_stats_note_vitals": "HP and mana totals are estimated with the classic formulas from level, class and attributes; endurance is from gear only.",
+	"char_stats_note_gear_only": "HP, mana and endurance are from gear only — run /who in game so level, race and class are known.",
+	"char_stats_known_items": "{known} of {total} equipped items are in the item database.",
+	"char_from_gear": "+{value} from gear",
+	"char_endurance": "Endurance",
+	"char_haste": "Haste",
+	"char_highest_worn": "highest worn",
+	"char_weight": "Weight",
+	"char_usable_by": "Usable by",
+	"char_cover_none": "No three classes cover this gear",
+	"char_cover_unrestricted": "No class-restricted items",
+	"char_classes_needed": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 class needed for this gear",
+				"nPlural=other": "{n} classes needed for this gear"
+			}
+		}
+	],
+	"char_no_single_class": "No single class can wear every equipped item — normal for a three-class loadout.",
+	"char_no_restricted_items": "No class-restricted items.",
+	"char_slot": "Slot",
+	"char_item": "Item",
+	"char_zone": "Zone",
+	"char_kills": "Kills",
+	"char_group_kills": "Group kills",
+	"char_loots": "Loots",
+	"char_coin": "Coin",
+	"char_mobs_seen": "Mobs seen",
+	"char_from": "From",
+	"char_count": "Count",
+	"char_sold_for": "Sold for",
+	"char_quest": "Quest",
+	"char_have": "Have",
+	"char_need": "Need",
+	"char_progress": "Progress",
+	"char_build": "Build",
+	"char_damage": "Damage",
+	"char_dps": "DPS",
+	"char_deaths": "Deaths",
+	"char_kill_death": "K/D",
+	"char_hits": "Hits",
+	"char_accuracy": "Accuracy",
+	"char_crit_rate": "Crit rate",
+	"char_biggest_hit": "Biggest hit",
+	"char_in_combat": "In combat",
+	"char_ability": "Ability",
+	"char_type": "Type",
+	"char_share_of_fight": "Share of fight",
+	"char_crits": "Crits",
+	"char_average": "Average",
+	"char_biggest": "Biggest",
+	"char_when": "When",
+	"char_event": "Event",
+	"char_detail": "Detail",
+	"char_loading_events": "Loading events…",
+	"char_events_error_title": "No event stream",
+	"char_events_empty_title": "No events yet",
+	"char_events_empty_description": "Turn logging on in game with /log on — the daemon ships new lines as they are written.",
+	"char_events_empty": "No events yet.",
+	"char_events_count": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 event",
+				"nPlural=other": "{n} events"
+			}
+		}
+	],
+	"char_event_loot": "Looted {item}",
+	"char_event_something": "something",
+	"char_event_level": "Reached level {level}",
+	"char_event_zone": "Entered {zone}",
+	"char_event_new_zone": "a new zone",
+	"char_event_slain": "Slain by {killer}",
+	"char_event_died": "Died",
+	"char_event_location": "At {y}, {x}, {z}",
+	"char_event_skill": "{skill} improved to {value}",
+	"char_event_a_skill": "A skill",
+	"char_proc": "proc",
+	"char_stance": "stance · {stance}",
+	"char_invocation": "invocation · {invocation}",
+	"char_no_stance": "No stance or invocation recorded.",
+	"char_damage_out": "Damage out",
+	"char_damage_taken": "Damage taken",
+	"char_healing_done": "Healing done",
+	"char_duration": "Duration",
+	"char_dps_value": "{value} dps",
+	"char_per_second": "{value} per second",
+	"char_active": "{value} active",
+	"char_kills_count": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 kill",
+				"nPlural=other": "{n} kills"
+			}
+		}
+	],
+	"char_deaths_count": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 death",
+				"nPlural=other": "{n} deaths"
+			}
+		}
+	],
+	"char_fought": "Fought",
+	"char_alongside": "Alongside {allies}",
+	"char_no_damage_breakdown": "No damage broken down.",
+	"char_no_damage_landed": "No damage of yours landed in this fight, so there is nothing to break down.",
+	"char_spells_cast": "Spells cast",
+	"char_resisted": "{n} resisted",
+	"char_zone_unknown": "zone unknown",
+	"char_nothing_named": "nothing named",
+	"char_fig_out": "out",
+	"char_fig_in": "in",
+	"char_fig_dps": "dps",
+	"char_fig_kills": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "kill",
+				"nPlural=other": "kills"
+			}
+		}
+	],
+	"char_fig_deaths": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "death",
+				"nPlural=other": "deaths"
+			}
+		}
+	],
+	"char_loading_fights": "Loading fights…",
+	"char_fights_error_title": "No fight history",
+	"char_fights_empty_title": "No fights recorded yet",
+	"char_fights_empty_description": "Fights are cut from the log by the EQL Log Reader combat tracker — switch on [tools.log_reader] in eqld and they appear as you play.",
+	"char_fights_note": "One encounter per row, newest first. A fight starts on the first damage and ends after 45 seconds with none; rates use active seconds only, so idle time between pulls is not counted against you.",
+	"char_fights": "Fights",
+	"char_while_active": "while active",
+	"char_fights_count": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "1 fight",
+				"nPlural=other": "{n} fights"
+			}
+		}
+	],
+	"char_harvest_loading": "Loading {what}…",
+	"char_harvest_empty_title": "No {what} yet",
+	"char_harvest_empty_description": "Run the EQL Log Reader companion app and switch on [harvest] in eqld to see this.",
+	"char_what_lifetime": "lifetime combat data",
+	"char_what_atlas": "atlas data",
+	"char_what_quest": "quest data",
+	"char_raw_fallback": "{label} — the harvested file did not match a shape this page knows, so it is shown raw.",
+	"char_damage_value": "{value} damage",
+	"char_in_combat_value": "{value} in combat",
+	"char_stances": "Stances",
+	"char_invocations": "Invocations",
+	"char_current_build": "Current build",
+	"char_alltime_note": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "Counted by the EQL Log Reader DPS meter across 1 build while it was running — time played without the meter is not included.",
+				"nPlural=other": "Counted by the EQL Log Reader DPS meter across {n} builds while it was running — time played without the meter is not included."
+			}
+		}
+	],
+	"char_harvested": "harvested",
+	"char_while_in_combat": "while in combat",
+	"char_swings": "{hits} of {total} swings",
+	"char_biggest_hit_value": "biggest hit {value}",
+	"char_no_builds": "No builds recorded.",
+	"char_damage_sources": "Damage sources",
+	"char_stance_time": "Stance time",
+	"char_invocation_time": "Invocation time",
+	"char_build_by_build": "Build by build",
+	"char_atlas_note": [
+		{
+			"declarations": [
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "Observed by the EQL Log Reader Atlas across 1 zone.",
+				"nPlural=other": "Observed by the EQL Log Reader Atlas across {n} zones."
+			}
+		}
+	],
+	"char_no_zones": "No zones recorded.",
+	"char_top_drops": "Top drops",
+	"char_no_drops": "No drops recorded.",
+	"char_collected": "{n} collected",
+	"char_tracked": "tracked",
+	"char_completed": "completed",
+	"char_quests_note": "Required counts live in the companion app's quest database, so only collected items are known here.",
+	"char_on_the_list": "On the list",
+	"char_confirmed_complete": "Confirmed complete",
+	"char_no_quests": "No quests tracked.",
+	"char_quest_fallback": "Quest {key}"
+}

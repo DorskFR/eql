@@ -62,6 +62,7 @@
 		weaponDamageDelay,
 		weaponRatio
 	} from '#lib/items.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		useBis,
 		useCharacter,
@@ -107,7 +108,7 @@
 	const shownLevel = $derived(shown?.level ?? who?.level);
 	const identityLine = $derived(
 		who
-			? [`Level ${shownLevel} ${classes}`.trim(), who.race, server].filter(Boolean).join(' · ')
+			? [m.char_level_classes({ level: shownLevel ?? '', classes }).trim(), who.race, server].filter(Boolean).join(' · ')
 			: ''
 	);
 	const loadoutHref = (key: string) => `?loadout=${encodeURIComponent(key)}`;
@@ -154,28 +155,28 @@
 	const alltime = $derived(projectAlltime(alltimeDoc.data?.doc));
 
 	const zoneColumns: Column<ZoneRow>[] = [
-		{ key: 'zone', label: 'Zone', sortable: true },
-		{ key: 'kills', label: 'Kills', align: 'right', sortable: true },
-		{ key: 'group_kills', label: 'Group kills', align: 'right', sortable: true },
-		{ key: 'loots', label: 'Loots', align: 'right', sortable: true },
+		{ key: 'zone', label: m.char_zone(), sortable: true },
+		{ key: 'kills', label: m.char_kills(), align: 'right', sortable: true },
+		{ key: 'group_kills', label: m.char_group_kills(), align: 'right', sortable: true },
+		{ key: 'loots', label: m.char_loots(), align: 'right', sortable: true },
 		{
 			key: 'coin_copper',
-			label: 'Coin',
+			label: m.char_coin(),
 			align: 'right',
 			sortable: true,
 			get: (row) => coin(row.coin_copper)
 		},
-		{ key: 'mobs', label: 'Mobs seen', align: 'right', sortable: true }
+		{ key: 'mobs', label: m.char_mobs_seen(), align: 'right', sortable: true }
 	];
 
 	const dropColumns: Column<DropRow>[] = [
-		{ key: 'item', label: 'Item', sortable: true },
-		{ key: 'mob', label: 'From', sortable: true },
-		{ key: 'zone', label: 'Zone', sortable: true },
-		{ key: 'count', label: 'Count', align: 'right', sortable: true },
+		{ key: 'item', label: m.char_item(), sortable: true },
+		{ key: 'mob', label: m.char_from(), sortable: true },
+		{ key: 'zone', label: m.char_zone(), sortable: true },
+		{ key: 'count', label: m.char_count(), align: 'right', sortable: true },
 		{
 			key: 'sold_copper',
-			label: 'Sold for',
+			label: m.char_sold_for(),
 			align: 'right',
 			sortable: true,
 			get: (row) => coin(row.sold_copper)
@@ -183,16 +184,16 @@
 	];
 
 	const questColumns: Column<QuestRow>[] = [
-		{ key: 'quest', label: 'Quest', sortable: true },
-		{ key: 'have', label: 'Have', align: 'right', sortable: true },
+		{ key: 'quest', label: m.char_quest(), sortable: true },
+		{ key: 'have', label: m.char_have(), align: 'right', sortable: true },
 		{
 			key: 'need',
-			label: 'Need',
+			label: m.char_need(),
 			align: 'right',
 			sortable: true,
 			get: (row) => (row.need === null ? '—' : String(row.need))
 		},
-		{ key: 'ratio', label: 'Progress' },
+		{ key: 'ratio', label: m.char_progress() },
 		{ key: 'flags', label: '' }
 	];
 
@@ -200,43 +201,43 @@
 	const rate = (value: number | null) => (value === null ? '—' : value.toFixed(1));
 
 	const buildColumns: Column<BuildRow>[] = [
-		{ key: 'build', label: 'Build', sortable: true, width: '11rem' },
+		{ key: 'build', label: m.char_build(), sortable: true, width: '11rem' },
 		{
 			key: 'damage',
-			label: 'Damage',
+			label: m.char_damage(),
 			align: 'right',
 			sortable: true,
 			get: (row) => count(row.damage)
 		},
-		{ key: 'dps', label: 'DPS', align: 'right', sortable: true, get: (row) => rate(row.dps) },
-		{ key: 'kills', label: 'Kills', align: 'right', sortable: true },
-		{ key: 'deaths', label: 'Deaths', align: 'right', sortable: true },
+		{ key: 'dps', label: m.char_dps(), align: 'right', sortable: true, get: (row) => rate(row.dps) },
+		{ key: 'kills', label: m.char_kills(), align: 'right', sortable: true },
+		{ key: 'deaths', label: m.char_deaths(), align: 'right', sortable: true },
 		{
 			key: 'kill_death',
-			label: 'K/D',
+			label: m.char_kill_death(),
 			align: 'right',
 			sortable: true,
 			get: (row) => rate(row.kill_death)
 		},
-		{ key: 'hits', label: 'Hits', align: 'right', sortable: true, get: (row) => count(row.hits) },
+		{ key: 'hits', label: m.char_hits(), align: 'right', sortable: true, get: (row) => count(row.hits) },
 		{
 			key: 'accuracy',
-			label: 'Accuracy',
+			label: m.char_accuracy(),
 			align: 'right',
 			sortable: true,
 			get: (row) => percent(row.accuracy)
 		},
 		{
 			key: 'crit_rate',
-			label: 'Crit rate',
+			label: m.char_crit_rate(),
 			align: 'right',
 			sortable: true,
 			get: (row) => percent(row.crit_rate)
 		},
-		{ key: 'biggest', label: 'Biggest hit', align: 'right', sortable: true },
+		{ key: 'biggest', label: m.char_biggest_hit(), align: 'right', sortable: true },
 		{
 			key: 'combat_secs',
-			label: 'In combat',
+			label: m.char_in_combat(),
 			align: 'right',
 			sortable: true,
 			get: (row) => duration(row.combat_secs)
@@ -244,32 +245,32 @@
 	];
 
 	const abilityColumns: Column<AbilityRow>[] = [
-		{ key: 'name', label: 'Ability', sortable: true },
-		{ key: 'category', label: 'Type' },
+		{ key: 'name', label: m.char_ability(), sortable: true },
+		{ key: 'category', label: m.char_type() },
 		{
 			key: 'total',
-			label: 'Damage',
+			label: m.char_damage(),
 			align: 'right',
 			sortable: true,
 			get: (row) => count(row.total)
 		},
-		{ key: 'share', label: 'Share of fight' },
-		{ key: 'hits', label: 'Hits', align: 'right', sortable: true },
-		{ key: 'crits', label: 'Crits', align: 'right', sortable: true },
+		{ key: 'share', label: m.char_share_of_fight() },
+		{ key: 'hits', label: m.char_hits(), align: 'right', sortable: true },
+		{ key: 'crits', label: m.char_crits(), align: 'right', sortable: true },
 		{
 			key: 'average',
-			label: 'Average',
+			label: m.char_average(),
 			align: 'right',
 			sortable: true,
 			get: (row) => rate(row.average)
 		},
-		{ key: 'biggest', label: 'Biggest', align: 'right', sortable: true }
+		{ key: 'biggest', label: m.char_biggest(), align: 'right', sortable: true }
 	];
 
 	const eventColumns: Column<LogEvent>[] = [
-		{ key: 'at', label: 'When' },
-		{ key: 'kind', label: 'Event' },
-		{ key: 'detail', label: 'Detail', get: describeEvent }
+		{ key: 'at', label: m.char_when() },
+		{ key: 'kind', label: m.char_event() },
+		{ key: 'detail', label: m.char_detail(), get: describeEvent }
 	];
 
 	const stats = $derived(gear.data?.stats);
@@ -288,17 +289,17 @@
 	const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 	const classColumns: Column<ItemClasses>[] = [
-		{ key: 'location', label: 'Slot', sortable: true },
-		{ key: 'name', label: 'Item', sortable: true },
-		{ key: 'classes', label: 'Usable by', get: (row) => row.classes.join(' ') }
+		{ key: 'location', label: m.char_slot(), sortable: true },
+		{ key: 'name', label: m.char_item(), sortable: true },
+		{ key: 'classes', label: m.char_usable_by(), get: (row) => row.classes.join(' ') }
 	];
 
 	const coverLabel = (needed: number | null) =>
 		needed === null
-			? 'No three classes cover this gear'
+			? m.char_cover_none()
 			: needed === 0
-				? 'No class-restricted items'
-				: `${needed} class${needed > 1 ? 'es' : ''} needed for this gear`;
+				? m.char_cover_unrestricted()
+				: m.char_classes_needed({ n: needed });
 
 	const keyedEntries = $derived(
 		(inventory.data?.entries ?? []).map((entry, index) => ({ ...entry, key: String(index) }))
@@ -322,14 +323,14 @@
 		const pair = (label: string, value: number | null | undefined) => {
 			if (value) lines.push(`${label} ${signed(value)}`);
 		};
-		if (s.damage || s.delay) lines.push(`DMG ${s.damage ?? '?'} / DLY ${s.delay ?? '?'}`);
-		pair('AC', s.ac);
-		pair('HP', s.hp);
-		pair('MANA', s.mana);
+		if (s.damage || s.delay) lines.push(m.char_tooltip_dmg_dly({ damage: s.damage ?? '?', delay: s.delay ?? '?' }));
+		pair(m.common_stat_ac(), s.ac);
+		pair(m.common_stat_hp(), s.hp);
+		pair(m.common_stat_mana_caps(), s.mana);
 		for (const [key, label] of ATTRIBUTES) pair(label, s[key as keyof ItemStats] as number | null);
 		for (const [key, label] of RESISTS)
-			pair(`SV ${label.toUpperCase()}`, s[key as keyof ItemStats] as number | null);
-		if (s.weight) lines.push(`WT ${s.weight}`);
+			pair(m.common_stat_resist({ resist: label.toUpperCase() }), s[key as keyof ItemStats] as number | null);
+		if (s.weight) lines.push(m.char_tooltip_weight({ weight: s.weight }));
 		if (s.classes.length) lines.push(s.classes.join(' '));
 		return lines;
 	}
@@ -339,15 +340,15 @@
 	const brokenIcons = new SvelteSet<string>();
 
 	const tabs: TabItem[] = $derived([
-		{ id: 'stats', label: 'Stats', icon: 'star' },
-		{ id: 'bis', label: 'Best in Slot', icon: 'search' },
-		{ id: 'general', label: `General (${general.length})`, icon: 'archive' },
-		{ id: 'bank', label: `Bank (${bank.length})`, icon: 'lock' },
-		{ id: 'events', label: 'Events', icon: 'clock' },
-		{ id: 'fights', label: 'Fights', icon: 'list' },
-		{ id: 'atlas', label: 'Atlas', icon: 'grid' },
-		{ id: 'quests', label: 'Quests', icon: 'bookmark' },
-		{ id: 'alltime', label: 'Lifetime', icon: 'live' }
+		{ id: 'stats', label: m.char_tab_stats(), icon: 'star' },
+		{ id: 'bis', label: m.char_tab_bis(), icon: 'search' },
+		{ id: 'general', label: m.char_tab_general({ n: general.length }), icon: 'archive' },
+		{ id: 'bank', label: m.char_tab_bank({ n: bank.length }), icon: 'lock' },
+		{ id: 'events', label: m.char_tab_events(), icon: 'clock' },
+		{ id: 'fights', label: m.char_tab_fights(), icon: 'list' },
+		{ id: 'atlas', label: m.char_tab_atlas(), icon: 'grid' },
+		{ id: 'quests', label: m.char_tab_quests(), icon: 'bookmark' },
+		{ id: 'alltime', label: m.char_tab_lifetime(), icon: 'live' }
 	]);
 
 	let tab = $state('general');
@@ -376,10 +377,10 @@
 		const pair = (label: string, value: number | null) => {
 			if (value) parts.push(`${label} ${signed(value)}`);
 		};
-		pair('AC', stats.ac);
-		pair('HP', stats.hp);
-		pair('MANA', stats.mana);
-		pair('HASTE', stats.haste);
+		pair(m.common_stat_ac(), stats.ac);
+		pair(m.common_stat_hp(), stats.hp);
+		pair(m.common_stat_mana_caps(), stats.mana);
+		pair(m.char_stat_haste_caps(), stats.haste);
 		for (const [key, label] of ATTRIBUTES) pair(label, stats[key] as number | null);
 		return parts.join(' · ');
 	}
@@ -390,23 +391,23 @@
 <div class="eq">
 	<Cluster justify="space-between">
 		<Cluster gap="var(--sp-3)">
-			<Button href="/" variant="ghost" size="sm">Back</Button>
+			<Button href="/" variant="ghost" size="sm">{m.common_back()}</Button>
 			<Heading level={2}>{name}</Heading>
 			{#if who}
-				<Badge tone="neutral">Level {shownLevel} {classes}</Badge>
+				<Badge tone="neutral">{m.char_level_classes({ level: shownLevel ?? '', classes })}</Badge>
 			{/if}
 			<Badge tone="info">{server}</Badge>
 		</Cluster>
 		{#if inventory.data}
 			<Badge tone="neutral">
-				last synced <Timestamp value={inventory.data.captured_at} mode="relative" details={false} />
+				{m.char_last_synced()} <Timestamp value={inventory.data.captured_at} mode="relative" details={false} />
 			</Badge>
 		{/if}
 	</Cluster>
 
 	{#if loadouts.length > 1}
 		<Cluster gap="var(--sp-2)">
-			<Text variant="caption">Loadout</Text>
+			<Text variant="caption">{m.char_loadout()}</Text>
 			{#each loadouts as entry (entry.key)}
 				<Button
 					href={loadoutHref(entry.key)}
@@ -414,7 +415,7 @@
 					variant={entry.key === shown?.key ? 'primary' : 'ghost'}
 				>
 					{entry.classes.join('/')}
-					{entry.snapshot_count === 0 ? ' · no dump' : ''}
+					{entry.snapshot_count === 0 ? ` · ${m.char_no_dump()}` : ''}
 				</Button>
 			{/each}
 		</Cluster>
@@ -424,16 +425,16 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading inventory…</Text>
+				<Text tone="muted">{m.char_loading_inventory()}</Text>
 			</Cluster>
 		</Card>
 	{:else if inventory.isError}
 		<EmptyState
-			title="No inventory for this character"
+			title={m.char_inventory_error_title()}
 			description={inventory.error.message}
 			icon="alert-circle"
 			tone="danger"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => inventory.refetch()}
 		/>
 	{:else}
@@ -446,55 +447,54 @@
 							{#if who}
 								{identityLine}
 							{:else if level}
-								Level {level} <span class="eq-faint">(from logs)</span> · {server}
+								{m.char_level({ level })} <span class="eq-faint">{m.char_from_logs()}</span> · {server}
 							{:else}
 								{server}
 							{/if}
 						</div>
 						{#if !who}
 							<div class="eq-faint">
-								Race and class unknown — press the EQLD social in game, or type /who
+								{m.char_identity_unknown()}
 							</div>
 						{/if}
 					</div>
 
 					<div class="eq-panel">
 						{#if vitals && stats}
-							<div class="eq-panel-title">Vitals</div>
+							<div class="eq-panel-title">{m.char_vitals()}</div>
 							<div class="eq-vitals">
 								<div class="eq-row">
-									<span>HP</span>
+									<span>{m.common_stat_hp()}</span>
 									<span>
 										<span class="eq-gearpart eq-green">+{stats.hp}</span>
 										<b>{vitals.hp + stats.hp}</b>
 									</span>
 								</div>
 								<div class="eq-row">
-									<span>Mana</span>
+									<span>{m.common_stat_mana()}</span>
 									<span>
 										<span class="eq-gearpart eq-blue">+{stats.mana}</span>
 										<b>{(vitals.mana ?? 0) + stats.mana}</b>
 									</span>
 								</div>
-								<div class="eq-row"><span>End</span><b class="eq-tan">+{stats.endurance}</b></div>
-								<div class="eq-row"><span>AC</span><b class="eq-green">+{stats.ac}</b></div>
+								<div class="eq-row"><span>{m.char_stat_end()}</span><b class="eq-tan">+{stats.endurance}</b></div>
+								<div class="eq-row"><span>{m.common_stat_ac()}</span><b class="eq-green">+{stats.ac}</b></div>
 								{#if stats.haste}
-									<div class="eq-row"><span>Haste</span><b class="eq-green">{stats.haste}%</b></div>
+									<div class="eq-row"><span>{m.char_haste()}</span><b class="eq-green">{stats.haste}%</b></div>
 								{/if}
 							</div>
 							<div class="eq-faint">
-								HP and mana estimated with the classic formulas from level, class and attributes;
-								endurance and AC are gear only.
+								{m.char_vitals_note()}
 							</div>
 						{:else}
-							<div class="eq-panel-title">Vitals · from gear</div>
+							<div class="eq-panel-title">{m.char_vitals_from_gear()}</div>
 							<div class="eq-vitals">
-								<div class="eq-row"><span>HP</span><b class="eq-green">+{stats?.hp ?? totals.hp}</b></div>
-								<div class="eq-row"><span>Mana</span><b class="eq-blue">+{stats?.mana ?? totals.mana}</b></div>
-								<div class="eq-row"><span>End</span><b class="eq-tan">+{stats?.endurance ?? 0}</b></div>
-								<div class="eq-row"><span>AC</span><b class="eq-green">+{stats?.ac ?? totals.ac}</b></div>
+								<div class="eq-row"><span>{m.common_stat_hp()}</span><b class="eq-green">+{stats?.hp ?? totals.hp}</b></div>
+								<div class="eq-row"><span>{m.common_stat_mana()}</span><b class="eq-blue">+{stats?.mana ?? totals.mana}</b></div>
+								<div class="eq-row"><span>{m.char_stat_end()}</span><b class="eq-tan">+{stats?.endurance ?? 0}</b></div>
+								<div class="eq-row"><span>{m.common_stat_ac()}</span><b class="eq-green">+{stats?.ac ?? totals.ac}</b></div>
 								{#if stats?.haste}
-									<div class="eq-row"><span>Haste</span><b class="eq-green">{stats.haste}%</b></div>
+									<div class="eq-row"><span>{m.char_haste()}</span><b class="eq-green">{stats.haste}%</b></div>
 								{/if}
 							</div>
 						{/if}
@@ -502,7 +502,7 @@
 
 					<div class="eq-panel">
 						{#if totalAttributes.length}
-							<div class="eq-panel-title">Attributes</div>
+							<div class="eq-panel-title">{m.char_attributes()}</div>
 							<div class="eq-vitals">
 								{#each totalAttributes as attr (attr.label)}
 									<div class="eq-row">
@@ -515,11 +515,10 @@
 								{/each}
 							</div>
 							<div class="eq-faint">
-								Race and class base plus gear — points allocated at character creation are not in
-								the dumps.
+								{m.char_attributes_note()}
 							</div>
 						{:else}
-							<div class="eq-panel-title">Attributes · from gear</div>
+							<div class="eq-panel-title">{m.char_attributes_from_gear()}</div>
 							<div class="eq-vitals">
 								{#each attributes as attr (attr.label)}
 									<div class="eq-row">
@@ -532,11 +531,11 @@
 					</div>
 
 					<div class="eq-panel">
-						<div class="eq-panel-title">Resists · from gear</div>
+						<div class="eq-panel-title">{m.char_resists_from_gear()}</div>
 						<div class="eq-vitals">
 							{#each resists as resist (resist.label)}
 								<div class="eq-row">
-									<span>SV {resist.label.toUpperCase()}</span>
+									<span>{m.common_stat_resist({ resist: resist.label.toUpperCase() })}</span>
 									<b class={resist.value > 0 ? 'eq-green' : 'eq-dim'}>{signed(resist.value)}</b>
 								</div>
 							{/each}
@@ -547,8 +546,8 @@
 				<section class="eq-col eq-main">
 					<div class="eq-panel">
 						<div class="eq-panel-title">
-							Equipment
-							<span class="eq-faint">{totals.known} of {totals.known + totals.unknown} items known</span>
+							{m.char_equipment()}
+							<span class="eq-faint">{m.char_items_known({ known: totals.known, total: totals.known + totals.unknown })}</span>
 						</div>
 						<div class="eq-grid">
 							{#each slotRows as row, rowIndex (rowIndex)}
@@ -560,14 +559,14 @@
 							{/each}
 						</div>
 						<div class="eq-weight">
-							<span>EQUIPPED WEIGHT</span>
+							<span>{m.char_equipped_weight()}</span>
 							<b class="eq-red">{totals.weight}</b>
 						</div>
 					</div>
 				</section>
 			</div>
 
-			<Tabs {tabs} bind:value={tab} label="Inventory containers">
+			<Tabs {tabs} bind:value={tab} label={m.char_tabs_label()}>
 				{#snippet panel(id)}
 					<div class="eq-tabpanel">
 						{#if id === 'stats'}
@@ -585,9 +584,9 @@
 						{:else if id === 'alltime'}
 							{@render alltimePanel()}
 						{:else if id === 'general'}
-							{@render bagPanel(generalBags, 'General inventory is empty.')}
+							{@render bagPanel(generalBags, m.char_general_empty())}
 						{:else}
-							{@render bagPanel(bankBags, 'Bank is empty.')}
+							{@render bagPanel(bankBags, m.char_bank_empty())}
 						{/if}
 					</div>
 				{/snippet}
@@ -623,7 +622,7 @@
 						{#each tooltipLines(entry) as line (line)}
 							<span>{line}</span>
 						{:else}
-							<span class="eq-faint">not in the item database</span>
+							<span class="eq-faint">{m.char_not_in_db()}</span>
 						{/each}
 					</span>
 				</span>
@@ -637,21 +636,22 @@
 
 {#snippet bisPanel()}
 	{#if bis.isPending}
-		<div class="eq-panel eq-empty">Searching the item database…</div>
+		<div class="eq-panel eq-empty">{m.char_bis_loading()}</div>
 	{:else if bis.isError}
-		<div class="eq-panel eq-empty">Best-in-slot lookup failed: {bis.error.message}</div>
+		<div class="eq-panel eq-empty">{m.char_bis_error({ error: bis.error.message })}</div>
 	{:else}
 		<div class="eq-faint eq-bis-note">
-			Top classic-era candidates from the eqlwiki item database for this loadout ({(inventory.data
-				?.classes ?? []).join('/') || 'any class'}{level ? `, level ${level}` : ''}). Expansion-tagged
-			items are excluded. Base values — merging adds up to +10% per tier on top.
+			{m.char_bis_note({
+				classes: (inventory.data?.classes ?? []).join('/') || m.char_any_class(),
+				level: level ? m.char_bis_note_level({ level }) : ''
+			})}
 		</div>
 		<div class="eq-bags">
 			{#each bis.data ?? [] as slot (slot.slot)}
 				<div class="eq-panel eq-bag">
 					<div class="eq-panel-title">{slot.slot}</div>
 					{#if slot.candidates.length === 0}
-						<div class="eq-faint">No usable items known for this slot.</div>
+						<div class="eq-faint">{m.char_bis_no_candidates()}</div>
 					{:else}
 						<div class="eq-bis-list">
 							{#each slot.candidates as candidate (candidate.id)}
@@ -679,12 +679,12 @@
 												{/snippet}
 												<ItemDetail key={candidate.name} pageLink />
 											</Popover>
-											{#if owned}<span class="eq-bis-tag">equipped</span>{/if}
+											{#if owned}<span class="eq-bis-tag">{m.char_bis_equipped()}</span>{/if}
 											<a
 												class="eq-bis-wiki"
 												href={wikiUrl(candidate.name)}
 												target="_blank"
-												rel="noopener">wiki ↗</a>
+												rel="noopener">{m.char_bis_wiki()}</a>
 										</span>
 										<span class="eq-bis-stats">{candidateLine(candidate.stats)}</span>
 										{#if candidate.stats.classes.length}
@@ -727,7 +727,7 @@
 							{/each}
 						</div>
 					{:else if bag.container}
-						<div class="eq-faint">{bag.container.slots ? 'empty bag' : 'not a container'}</div>
+						<div class="eq-faint">{bag.container.slots ? m.char_empty_bag() : m.char_not_container()}</div>
 					{/if}
 				</div>
 			{/each}
@@ -751,13 +751,13 @@
 					<Badge size="sm" tone="info">{weapon.item_type}</Badge>
 				{/if}
 			{:else}
-				<Text tone="faint">empty</Text>
+				<Text tone="faint">{m.char_weapon_empty()}</Text>
 			{/if}
 		</Cluster>
 		{#if weapon}
 			<Cluster gap="var(--sp-2)">
 				<Badge mono>{weaponDamageDelay(weapon)}</Badge>
-				<Text variant="caption" tone="muted">ratio {weaponRatio(weapon)}</Text>
+				<Text variant="caption" tone="muted">{m.char_weapon_ratio({ ratio: weaponRatio(weapon) })}</Text>
 			</Cluster>
 		{/if}
 	</Stack>
@@ -768,64 +768,62 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading stats…</Text>
+				<Text tone="muted">{m.char_loading_stats()}</Text>
 			</Cluster>
 		</Card>
 	{:else if gear.isError || !stats}
 		<EmptyState
-			title="No derived stats"
-			description={gear.error?.message ?? 'This character has no snapshot yet.'}
+			title={m.char_stats_error_title()}
+			description={gear.error?.message ?? m.char_no_snapshot()}
 			icon="alert-circle"
 			tone="warn"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => gear.refetch()}
 		/>
 	{:else}
 		<Stack gap="var(--sp-3)">
 			<Text variant="caption" tone="faint">
-				Gear values include merge (+N) tier bonuses.
+				{m.char_stats_note_merge()}
 				{#if vitals}
-					HP and mana totals are estimated with the classic formulas from level, class and
-					attributes; endurance is from gear only.
+					{m.char_stats_note_vitals()}
 				{:else}
-					HP, mana and endurance are from gear only — run /who in game so level, race and class
-					are known.
+					{m.char_stats_note_gear_only()}
 				{/if}
-				{stats.known_items} of {stats.equipped_count} equipped items are in the item database.
+				{m.char_stats_known_items({ known: stats.known_items, total: stats.equipped_count })}
 			</Text>
 
 			<AutoGrid min="10rem">
-				<Metric label="AC" value={stats.ac} icon="lock" tone="info" />
+				<Metric label={m.common_stat_ac()} value={stats.ac} icon="lock" tone="info" />
 				{#if vitals}
-					<Metric label="HP" value={vitals.hp + stats.hp} icon="heart" tone="ok" sub={`+${stats.hp} from gear`} />
+					<Metric label={m.common_stat_hp()} value={vitals.hp + stats.hp} icon="heart" tone="ok" sub={m.char_from_gear({ value: stats.hp })} />
 					<Metric
-						label="Mana"
+						label={m.common_stat_mana()}
 						value={(vitals.mana ?? 0) + stats.mana}
 						icon="star"
 						tone="info"
-						sub={`+${stats.mana} from gear`}
+						sub={m.char_from_gear({ value: stats.mana })}
 					/>
 				{:else}
-					<Metric label="HP" value={stats.hp} icon="heart" tone="ok" />
-					<Metric label="Mana" value={stats.mana} icon="star" tone="info" />
+					<Metric label={m.common_stat_hp()} value={stats.hp} icon="heart" tone="ok" />
+					<Metric label={m.common_stat_mana()} value={stats.mana} icon="star" tone="info" />
 				{/if}
-				<Metric label="Endurance" value={stats.endurance} icon="live" />
-				<Metric label="Haste" value={stats.haste} unit="%" icon="clock" sub="highest worn" />
-				<Metric label="Weight" value={stats.weight} icon="archive" />
+				<Metric label={m.char_endurance()} value={stats.endurance} icon="live" />
+				<Metric label={m.char_haste()} value={stats.haste} unit="%" icon="clock" sub={m.char_highest_worn()} />
+				<Metric label={m.char_weight()} value={stats.weight} icon="archive" />
 			</AutoGrid>
 
 			<AutoGrid min="18rem">
 				<Card>
 					<Stack gap="var(--sp-3)">
-						<Heading level={3} size="sm">Weapons</Heading>
-						{@render weaponCard('Primary', stats.primary)}
-						{@render weaponCard('Secondary', stats.secondary)}
+						<Heading level={3} size="sm">{m.char_weapons()}</Heading>
+						{@render weaponCard(m.char_primary(), stats.primary)}
+						{@render weaponCard(m.char_secondary(), stats.secondary)}
 					</Stack>
 				</Card>
 				<Card>
 					<Stack gap="var(--sp-2)">
 						<Cluster justify="space-between">
-							<Heading level={3} size="sm">Usable by</Heading>
+							<Heading level={3} size="sm">{m.char_usable_by()}</Heading>
 							<Badge tone={stats.min_classes_needed === null ? 'danger' : 'neutral'}>
 								{coverLabel(stats.min_classes_needed)}
 							</Badge>
@@ -838,7 +836,7 @@
 							</Cluster>
 						{:else}
 							<Text tone="muted" variant="caption">
-								No single class can wear every equipped item — normal for a three-class loadout.
+								{m.char_no_single_class()}
 							</Text>
 						{/if}
 					</Stack>
@@ -851,7 +849,7 @@
 						columns={classColumns}
 						rows={restricted}
 						rowKey={(row) => row.key}
-						empty="No class-restricted items."
+						empty={m.char_no_restricted_items()}
 						stickyHeader
 					/>
 				</Card>
@@ -865,22 +863,22 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading events…</Text>
+				<Text tone="muted">{m.char_loading_events()}</Text>
 			</Cluster>
 		</Card>
 	{:else if events.isError}
 		<EmptyState
-			title="No event stream"
+			title={m.char_events_error_title()}
 			description={events.error.message}
 			icon="alert-circle"
 			tone="warn"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => events.refetch()}
 		/>
 	{:else if eventRows.length === 0}
 		<EmptyState
-			title="No events yet"
-			description="Turn logging on in game with /log on — the daemon ships new lines as they are written."
+			title={m.char_events_empty_title()}
+			description={m.char_events_empty_description()}
 			icon="clock"
 		/>
 	{:else}
@@ -891,12 +889,12 @@
 					rows={eventRows}
 					rowKey={(event) => event.id}
 					cellSnippets={{ at: eventWhen, kind: eventKind }}
-					empty="No events yet."
+					empty={m.char_events_empty()}
 					stickyHeader
 				/>
 			</Card>
 			<Cluster justify="space-between">
-				<Text variant="caption" tone="faint">{eventRows.length} events</Text>
+				<Text variant="caption" tone="faint">{m.char_events_count({ n: eventRows.length })}</Text>
 				{#if events.hasNextPage}
 					<Button
 						variant="ghost"
@@ -904,7 +902,7 @@
 						loading={events.isFetchingNextPage}
 						onclick={() => events.fetchNextPage()}
 					>
-						Load older
+						{m.common_load_older()}
 					</Button>
 				{/if}
 			</Cluster>
@@ -928,7 +926,7 @@
 			<Text tone="faint" variant="caption">—</Text>
 		{/if}
 		{#if row.proc}
-			<Badge tone="neutral" size="sm">proc</Badge>
+			<Badge tone="neutral" size="sm">{m.char_proc()}</Badge>
 		{/if}
 	</Cluster>
 {/snippet}
@@ -944,40 +942,40 @@
 	<Stack gap="var(--sp-3)">
 		<Cluster gap="var(--sp-2)">
 			{#if row.stance}
-				<Badge tone="info" size="sm">stance · {row.stance}</Badge>
+				<Badge tone="info" size="sm">{m.char_stance({ stance: row.stance })}</Badge>
 			{/if}
 			{#if row.invocation}
-				<Badge tone="info" size="sm">invocation · {row.invocation}</Badge>
+				<Badge tone="info" size="sm">{m.char_invocation({ invocation: row.invocation })}</Badge>
 			{/if}
 			{#if !row.stance && !row.invocation}
-				<Text variant="caption" tone="faint">No stance or invocation recorded.</Text>
+				<Text variant="caption" tone="faint">{m.char_no_stance()}</Text>
 			{/if}
 		</Cluster>
 
 		<AutoGrid min="9rem">
-			<Metric label="Damage out" value={count(row.dmg_out)} icon="live" tone="info" sub="{rate(row.dps)} dps" />
+			<Metric label={m.char_damage_out()} value={count(row.dmg_out)} icon="live" tone="info" sub={m.char_dps_value({ value: rate(row.dps) })} />
 			<Metric
-				label="Damage taken"
+				label={m.char_damage_taken()}
 				value={count(row.dmg_in)}
 				icon="heart"
 				tone="danger"
-				sub="{rate(row.taken_per_sec)} per second"
+				sub={m.char_per_second({ value: rate(row.taken_per_sec) })}
 			/>
-			<Metric label="Healing done" value={count(row.heal_out)} icon="check-circle" tone="ok" />
-			<Metric label="Kills" value={row.kills} icon="star" tone="ok" sub="{row.deaths} deaths" />
+			<Metric label={m.char_healing_done()} value={count(row.heal_out)} icon="check-circle" tone="ok" />
+			<Metric label={m.char_kills()} value={row.kills} icon="star" tone="ok" sub={m.char_deaths_count({ n: row.deaths })} />
 			<Metric
-				label="Duration"
+				label={m.char_duration()}
 				value={clock(row.span)}
 				icon="clock"
-				sub="{clock(row.active_secs)} active"
+				sub={m.char_active({ value: clock(row.active_secs) })}
 			/>
 		</AutoGrid>
 
 		<Stack gap="var(--sp-1)">
-			<Text variant="caption" tone="faint">Fought</Text>
+			<Text variant="caption" tone="faint">{m.char_fought()}</Text>
 			<Text variant="caption">{enemyList(row.enemies)}</Text>
 			{#if row.allies.length}
-				<Text variant="caption" tone="faint">Alongside {row.allies.join(', ')}</Text>
+				<Text variant="caption" tone="faint">{m.char_alongside({ allies: row.allies.join(', ') })}</Text>
 			{/if}
 		</Stack>
 
@@ -988,22 +986,22 @@
 					rows={row.abilities}
 					rowKey={(ability) => ability.key}
 					cellSnippets={{ category: abilityType, share: abilityShare }}
-					empty="No damage broken down."
+					empty={m.char_no_damage_breakdown()}
 				/>
 			</Card>
 		{:else}
 			<Text variant="caption" tone="faint">
-				No damage of yours landed in this fight, so there is nothing to break down.
+				{m.char_no_damage_landed()}
 			</Text>
 		{/if}
 
 		{#if row.casts.length}
 			<Stack gap="var(--sp-2)">
-				<Text variant="caption" tone="faint">Spells cast</Text>
+				<Text variant="caption" tone="faint">{m.char_spells_cast()}</Text>
 				<Cluster gap="var(--sp-2)">
 					{#each row.casts as cast (cast.key)}
 						<Badge size="sm" tone={cast.resists ? 'warn' : 'neutral'}>
-							{cast.name} ×{cast.casts}{cast.resists ? ` · ${cast.resists} resisted` : ''}
+							{cast.name} ×{cast.casts}{cast.resists ? ` · ${m.char_resisted({ n: cast.resists })}` : ''}
 						</Badge>
 					{/each}
 				</Cluster>
@@ -1023,16 +1021,16 @@
 		>
 			<span class="fight-when">
 				<Timestamp value={row.at} mode="datetime" />
-				<span class="fight-zone">{row.zone ?? 'zone unknown'}</span>
+				<span class="fight-zone">{row.zone ?? m.char_zone_unknown()}</span>
 			</span>
 			<span class="fight-foes">{enemyList(row.enemies)}</span>
 			<span class="fight-figures">
-				<span class="fight-fig"><b>{count(row.dmg_out)}</b> out</span>
-				<span class="fight-fig"><b>{count(row.dmg_in)}</b> in</span>
-				<span class="fight-fig"><b>{rate(row.dps)}</b> dps</span>
-				<span class="fight-fig"><b>{row.kills}</b> kills</span>
+				<span class="fight-fig"><b>{count(row.dmg_out)}</b> {m.char_fig_out()}</span>
+				<span class="fight-fig"><b>{count(row.dmg_in)}</b> {m.char_fig_in()}</span>
+				<span class="fight-fig"><b>{rate(row.dps)}</b> {m.char_fig_dps()}</span>
+				<span class="fight-fig"><b>{row.kills}</b> {m.char_fig_kills({ n: row.kills })}</span>
 				{#if row.deaths}
-					<span class="fight-fig fight-bad"><b>{row.deaths}</b> deaths</span>
+					<span class="fight-fig fight-bad"><b>{row.deaths}</b> {m.char_fig_deaths({ n: row.deaths })}</span>
 				{/if}
 				<span class="fight-fig">{clock(row.span)}</span>
 			</span>
@@ -1049,49 +1047,47 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading fights…</Text>
+				<Text tone="muted">{m.char_loading_fights()}</Text>
 			</Cluster>
 		</Card>
 	{:else if fightPages.isError}
 		<EmptyState
-			title="No fight history"
+			title={m.char_fights_error_title()}
 			description={fightPages.error.message}
 			icon="alert-circle"
 			tone="warn"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => fightPages.refetch()}
 		/>
 	{:else if !fights.usable}
 		<EmptyState
-			title="No fights recorded yet"
-			description="Fights are cut from the log by the EQL Log Reader combat tracker — switch on [tools.log_reader] in eqld and they appear as you play."
+			title={m.char_fights_empty_title()}
+			description={m.char_fights_empty_description()}
 			icon="list"
 		/>
 	{:else}
 		<Stack gap="var(--sp-3)">
 			<Text variant="caption" tone="faint">
-				One encounter per row, newest first. A fight starts on the first damage and ends after 45
-				seconds with none; rates use active seconds only, so idle time between pulls is not counted
-				against you.
+				{m.char_fights_note()}
 			</Text>
 
 			<AutoGrid min="10rem">
-				<Metric label="Fights" value={fights.totals.fights} icon="list" />
-				<Metric label="Damage out" value={count(fights.totals.dmg_out)} icon="live" tone="info" />
-				<Metric label="DPS" value={rate(fights.totals.dps)} icon="star" tone="ok" sub="while active" />
+				<Metric label={m.char_fights()} value={fights.totals.fights} icon="list" />
+				<Metric label={m.char_damage_out()} value={count(fights.totals.dmg_out)} icon="live" tone="info" />
+				<Metric label={m.char_dps()} value={rate(fights.totals.dps)} icon="star" tone="ok" sub={m.char_while_active()} />
 				<Metric
-					label="Damage taken"
+					label={m.char_damage_taken()}
 					value={count(fights.totals.dmg_in)}
 					icon="heart"
 					tone="danger"
 				/>
-				<Metric label="Healing done" value={count(fights.totals.heal_out)} icon="check-circle" />
+				<Metric label={m.char_healing_done()} value={count(fights.totals.heal_out)} icon="check-circle" />
 				<Metric
-					label="Kills"
+					label={m.char_kills()}
 					value={fights.totals.kills}
 					icon="check-circle"
 					tone="ok"
-					sub="{fights.totals.deaths} deaths"
+					sub={m.char_deaths_count({ n: fights.totals.deaths })}
 				/>
 			</AutoGrid>
 
@@ -1102,7 +1098,7 @@
 			</Stack>
 
 			<Cluster justify="space-between">
-				<Text variant="caption" tone="faint">{fights.fights.length} fights</Text>
+				<Text variant="caption" tone="faint">{m.char_fights_count({ n: fights.fights.length })}</Text>
 				{#if fightPages.hasNextPage}
 					<Button
 						variant="ghost"
@@ -1110,7 +1106,7 @@
 						loading={fightPages.isFetchingNextPage}
 						onclick={() => fightPages.fetchNextPage()}
 					>
-						Load older
+						{m.common_load_older()}
 					</Button>
 				{/if}
 			</Cluster>
@@ -1126,15 +1122,15 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading {what}…</Text>
+				<Text tone="muted">{m.char_harvest_loading({ what })}</Text>
 			</Cluster>
 		</Card>
 	{:else}
 		<EmptyState
-			title="No {what} yet"
-			description="Run the EQL Log Reader companion app and switch on [harvest] in eqld to see this."
+			title={m.char_harvest_empty_title({ what })}
+			description={m.char_harvest_empty_description()}
 			icon="archive"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => query.refetch()}
 		/>
 	{/if}
@@ -1144,7 +1140,7 @@
 	<Card>
 		<Stack gap="var(--sp-2)">
 			<Text variant="caption" tone="muted">
-				{label} — the harvested file did not match a shape this page knows, so it is shown raw.
+				{m.char_raw_fallback({ label })}
 			</Text>
 			<CodeBlock code={json} lang="json" wrap copy />
 		</Stack>
@@ -1179,25 +1175,25 @@
 		<Stack gap="var(--sp-3)">
 			<Cluster justify="space-between">
 				<Heading level={4} size="sm">{row.build}</Heading>
-				<Badge tone="info" size="sm" mono>{rate(row.dps)} dps</Badge>
+				<Badge tone="info" size="sm" mono>{m.char_dps_value({ value: rate(row.dps) })}</Badge>
 			</Cluster>
 			<Cluster gap="var(--sp-3)">
-				<Text variant="caption" tone="muted">{count(row.damage)} damage</Text>
-				<Text variant="caption" tone="muted">{row.kills} kills · {row.deaths} deaths</Text>
-				<Text variant="caption" tone="muted">{duration(row.combat_secs)} in combat</Text>
+				<Text variant="caption" tone="muted">{m.char_damage_value({ value: count(row.damage) })}</Text>
+				<Text variant="caption" tone="muted">{m.char_kills_count({ n: row.kills })} · {m.char_deaths_count({ n: row.deaths })}</Text>
+				<Text variant="caption" tone="muted">{m.char_in_combat_value({ value: duration(row.combat_secs) })}</Text>
 			</Cluster>
 			{#if row.sources.length}
 				{@render shareBars(row.sources, count)}
 			{/if}
 			{#if row.stances.length}
 				<Stack gap="var(--sp-2)">
-					<Text variant="caption" tone="faint">Stances</Text>
+					<Text variant="caption" tone="faint">{m.char_stances()}</Text>
 					{@render shareBars(row.stances, duration)}
 				</Stack>
 			{/if}
 			{#if row.invocations.length}
 				<Stack gap="var(--sp-2)">
-					<Text variant="caption" tone="faint">Invocations</Text>
+					<Text variant="caption" tone="faint">{m.char_invocations()}</Text>
 					{@render shareBars(row.invocations, duration)}
 				</Stack>
 			{/if}
@@ -1207,46 +1203,45 @@
 
 {#snippet alltimePanel()}
 	{#if !alltimeDoc.data}
-		{@render harvestState(alltimeDoc, 'lifetime combat data')}
+		{@render harvestState(alltimeDoc, m.char_what_lifetime())}
 	{:else if !alltime.usable}
-		{@render rawFallback('Lifetime', rawJson(alltimeDoc.data))}
+		{@render rawFallback(m.char_tab_lifetime(), rawJson(alltimeDoc.data))}
 	{:else}
 		<Stack gap="var(--sp-3)">
 			<Cluster justify="space-between">
 				<Text variant="caption" tone="faint">
-					Counted by the EQL Log Reader DPS meter across {alltime.builds.length}
-					{alltime.builds.length === 1 ? 'build' : 'builds'} while it was running — time played without
-					the meter is not included.
+					{m.char_alltime_note({ n: alltime.builds.length })}
 				</Text>
 				<Badge tone="neutral">
-					harvested <Timestamp value={alltimeDoc.data.captured_at} mode="relative" details={false} />
+					{m.char_harvested()} <Timestamp value={alltimeDoc.data.captured_at} mode="relative" details={false} />
 				</Badge>
 			</Cluster>
 
 			<AutoGrid min="10rem">
-				<Metric label="Damage" value={count(alltime.totals.damage)} icon="live" tone="info" />
+				<Metric label={m.char_damage()} value={count(alltime.totals.damage)} icon="live" tone="info" />
 				<Metric
-					label="DPS"
+					label={m.char_dps()}
 					value={rate(alltime.totals.dps)}
 					icon="star"
 					tone="ok"
-					sub="while in combat"
+					sub={m.char_while_in_combat()}
 				/>
-				<Metric label="Kills" value={alltime.totals.kills} icon="check-circle" tone="ok" />
-				<Metric label="Deaths" value={alltime.totals.deaths} icon="x-circle" tone="danger" />
+				<Metric label={m.char_kills()} value={alltime.totals.kills} icon="check-circle" tone="ok" />
+				<Metric label={m.char_deaths()} value={alltime.totals.deaths} icon="x-circle" tone="danger" />
 				<Metric
-					label="Accuracy"
+					label={m.char_accuracy()}
 					value={percent(alltime.totals.accuracy)}
 					icon="eye"
-					sub="{count(alltime.totals.hits)} of {count(
-						alltime.totals.hits + alltime.totals.misses
-					)} swings"
+					sub={m.char_swings({
+						hits: count(alltime.totals.hits),
+						total: count(alltime.totals.hits + alltime.totals.misses)
+					})}
 				/>
 				<Metric
-					label="In combat"
+					label={m.char_in_combat()}
 					value={duration(alltime.totals.combat_secs)}
 					icon="clock"
-					sub="biggest hit {alltime.totals.biggest}"
+					sub={m.char_biggest_hit_value({ value: alltime.totals.biggest })}
 				/>
 			</AutoGrid>
 
@@ -1255,26 +1250,26 @@
 					columns={buildColumns}
 					rows={alltime.builds}
 					rowKey={(row) => row.key}
-					empty="No builds recorded."
+					empty={m.char_no_builds()}
 					stickyHeader
 				/>
 			</Card>
 
 			<AutoGrid min="18rem">
 				{#if alltime.sources.length}
-					{@render shareCard('Damage sources', alltime.sources, count)}
+					{@render shareCard(m.char_damage_sources(), alltime.sources, count)}
 				{/if}
 				{#if alltime.stances.length}
-					{@render shareCard('Stance time', alltime.stances, duration)}
+					{@render shareCard(m.char_stance_time(), alltime.stances, duration)}
 				{/if}
 				{#if alltime.invocations.length}
-					{@render shareCard('Invocation time', alltime.invocations, duration)}
+					{@render shareCard(m.char_invocation_time(), alltime.invocations, duration)}
 				{/if}
 			</AutoGrid>
 
 			{#if alltime.builds.length > 1}
 				<Stack gap="var(--sp-2)">
-					<Heading level={3} size="sm">Build by build</Heading>
+					<Heading level={3} size="sm">{m.char_build_by_build()}</Heading>
 					<AutoGrid min="18rem">
 						{#each alltime.builds as row (row.key)}
 							{@render buildCard(row)}
@@ -1288,25 +1283,25 @@
 
 {#snippet atlasPanel()}
 	{#if !atlasDoc.data}
-		{@render harvestState(atlasDoc, 'atlas data')}
+		{@render harvestState(atlasDoc, m.char_what_atlas())}
 	{:else if !atlas.usable}
-		{@render rawFallback('Atlas', rawJson(atlasDoc.data))}
+		{@render rawFallback(m.char_tab_atlas(), rawJson(atlasDoc.data))}
 	{:else}
 		<Stack gap="var(--sp-3)">
 			<Cluster justify="space-between">
 				<Text variant="caption" tone="faint">
-					Observed by the EQL Log Reader Atlas across {atlas.zones.length} zones.
+					{m.char_atlas_note({ n: atlas.zones.length })}
 				</Text>
 				<Badge tone="neutral">
-					harvested <Timestamp value={atlasDoc.data.captured_at} mode="relative" details={false} />
+					{m.char_harvested()} <Timestamp value={atlasDoc.data.captured_at} mode="relative" details={false} />
 				</Badge>
 			</Cluster>
 
 			<AutoGrid min="10rem">
-				<Metric label="Kills" value={atlas.kills} icon="star" tone="ok" />
-				<Metric label="Group kills" value={atlas.group_kills} icon="users" />
-				<Metric label="Loots" value={atlas.loots} icon="archive" tone="info" />
-				<Metric label="Coin" value={coin(atlas.coin_copper)} icon="tag" />
+				<Metric label={m.char_kills()} value={atlas.kills} icon="star" tone="ok" />
+				<Metric label={m.char_group_kills()} value={atlas.group_kills} icon="users" />
+				<Metric label={m.char_loots()} value={atlas.loots} icon="archive" tone="info" />
+				<Metric label={m.char_coin()} value={coin(atlas.coin_copper)} icon="tag" />
 			</AutoGrid>
 
 			<Card padding="none">
@@ -1314,21 +1309,21 @@
 					columns={zoneColumns}
 					rows={atlas.zones}
 					rowKey={(row) => row.key}
-					empty="No zones recorded."
+					empty={m.char_no_zones()}
 					stickyHeader
 				/>
 			</Card>
 
 			{#if atlas.top_drops.length}
 				<Stack gap="var(--sp-2)">
-					<Heading level={3} size="sm">Top drops</Heading>
+					<Heading level={3} size="sm">{m.char_top_drops()}</Heading>
 					<Card padding="none">
 						<DataTable
 							columns={dropColumns}
 							rows={atlas.top_drops}
 							rowKey={(row) => row.key}
 							cellSnippets={{ item: dropItem }}
-							empty="No drops recorded."
+							empty={m.char_no_drops()}
 							stickyHeader
 						/>
 					</Card>
@@ -1349,7 +1344,7 @@
 
 {#snippet questProgress(row: QuestRow)}
 	{#if row.ratio === null}
-		<Text tone="faint" variant="caption">{row.have} collected</Text>
+		<Text tone="faint" variant="caption">{m.char_collected({ n: row.have })}</Text>
 	{:else}
 		<Progress value={row.ratio * 100} max={100} size="sm" tone={row.ratio >= 1 ? 'success' : 'accent'} />
 	{/if}
@@ -1358,34 +1353,33 @@
 {#snippet questFlags(row: QuestRow)}
 	<Cluster gap="var(--sp-2)">
 		{#if row.tracked}
-			<Badge tone="info" size="sm">tracked</Badge>
+			<Badge tone="info" size="sm">{m.char_tracked()}</Badge>
 		{/if}
 		{#if row.confirmed}
-			<Badge tone="ok" size="sm">completed</Badge>
+			<Badge tone="ok" size="sm">{m.char_completed()}</Badge>
 		{/if}
 	</Cluster>
 {/snippet}
 
 {#snippet questsPanel()}
 	{#if !questDoc.data}
-		{@render harvestState(questDoc, 'quest data')}
+		{@render harvestState(questDoc, m.char_what_quest())}
 	{:else if !quests.usable}
-		{@render rawFallback('Quests', rawJson(questDoc.data))}
+		{@render rawFallback(m.char_tab_quests(), rawJson(questDoc.data))}
 	{:else}
 		<Stack gap="var(--sp-3)">
 			<Cluster justify="space-between">
 				<Text variant="caption" tone="faint">
-					Required counts live in the companion app's quest database, so only collected items are
-					known here.
+					{m.char_quests_note()}
 				</Text>
 				<Badge tone="neutral">
-					harvested <Timestamp value={questDoc.data.captured_at} mode="relative" details={false} />
+					{m.char_harvested()} <Timestamp value={questDoc.data.captured_at} mode="relative" details={false} />
 				</Badge>
 			</Cluster>
 
 			<Cluster gap="var(--sp-3)">
-				<Metric label="On the list" value={quests.quests.length} icon="list" />
-				<Metric label="Confirmed complete" value={quests.confirmed} icon="check-circle" tone="ok" />
+				<Metric label={m.char_on_the_list()} value={quests.quests.length} icon="list" />
+				<Metric label={m.char_confirmed_complete()} value={quests.confirmed} icon="check-circle" tone="ok" />
 			</Cluster>
 
 			<Card padding="none">
@@ -1394,7 +1388,7 @@
 					rows={quests.quests}
 					rowKey={(row) => row.key}
 					cellSnippets={{ ratio: questProgress, flags: questFlags }}
-					empty="No quests tracked."
+					empty={m.char_no_quests()}
 					stickyHeader
 				/>
 			</Card>

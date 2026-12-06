@@ -16,6 +16,7 @@
 	} from '@dorsk/tsumikit';
 	import { bundleUrl, endpoints, type LayoutStyle, type Rect } from '#lib/api.ts';
 	import { clamp, GRID, snap, tokenStore, validate } from '#lib/layout.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { useLayout } from '#lib/queries.ts';
 
 	const name = $derived(page.params.name ?? '');
@@ -144,8 +145,8 @@
 			});
 			loaded = saved.updated_at;
 			message = saved.problems.length
-				? `Saved with ${saved.problems.length} problem(s)`
-				: 'Saved';
+				? m.designer_saved_with_problems({ n: saved.problems.length })
+				: m.designer_saved();
 		} catch (cause) {
 			failed = true;
 			message = cause instanceof Error ? cause.message : String(cause);
@@ -165,46 +166,46 @@
 <Stack gap="var(--sp-4)">
 	<Cluster justify="space-between">
 		<Cluster gap="var(--sp-3)">
-			<Button href="/layouts" variant="ghost" size="sm">Back</Button>
+			<Button href="/layouts" variant="ghost" size="sm">{m.common_back()}</Button>
 			<Heading level={2}>{name}</Heading>
 		</Cluster>
-		{#if query.isFetching}<Spinner label="Refreshing" />{/if}
+		{#if query.isFetching}<Spinner label={m.common_refreshing()} />{/if}
 	</Cluster>
 
 	{#if query.isPending}
 		<Card>
-			<Cluster gap="var(--sp-2)"><Spinner /><Text tone="muted">Loading layout…</Text></Cluster>
+			<Cluster gap="var(--sp-2)"><Spinner /><Text tone="muted">{m.designer_loading()}</Text></Cluster>
 		</Card>
 	{:else if query.isError}
 		<EmptyState
-			title="Could not load this layout"
+			title={m.designer_error_title()}
 			description={query.error.message}
 			icon="alert-circle"
 			tone="danger"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => query.refetch()}
 		/>
 	{:else}
 		<Card>
 			<Cluster justify="space-between" gap="var(--sp-3)">
 				<Cluster gap="var(--sp-2)">
-					<Field label="Skin name" for="skin-name">
+					<Field label={m.designer_skin_name()} for="skin-name">
 						<Input id="skin-name" bind:value={skin} mono size="sm" />
 					</Field>
 					<Field
-						label="Machine token"
+						label={m.common_machine_token()}
 						for="editor-token"
-						hint="Stopgap: kept in this browser only."
+						hint={m.designer_token_hint()}
 					>
 						<Input id="editor-token" type="password" bind:value={token} mono size="sm" />
 					</Field>
 				</Cluster>
 				<Cluster gap="var(--sp-2)">
 					<Button variant="primary" disabled={saving || !token} onclick={save}>
-						{saving ? 'Saving…' : 'Save'}
+						{saving ? m.designer_saving() : m.designer_save()}
 					</Button>
-					<Button as="a" href={bundleUrl(name, skin)}>Download bundle</Button>
-					<CopyButton text={`/loadskin ${skin}`} label="Copy /loadskin" />
+					<Button as="a" href={bundleUrl(name, skin)}>{m.designer_download_bundle()}</Button>
+					<CopyButton text={`/loadskin ${skin}`} label={m.designer_copy_loadskin()} />
 				</Cluster>
 			</Cluster>
 			{#if message}
@@ -220,7 +221,7 @@
 					width={CANVAS_W}
 					height={canvasH}
 					viewBox="0 0 {screenW} {screenH}"
-					aria-label="Layout canvas"
+					aria-label={m.designer_canvas_label()}
 				>
 					<rect x="0" y="0" width={screenW} height={screenH} class="screen" />
 					{#each windows as [window, rect] (window)}
@@ -246,7 +247,7 @@
 								class="handle"
 								role="button"
 								tabindex="-1"
-								aria-label="{window} resize"
+								aria-label={m.designer_resize_label({ window })}
 								onpointerdown={(event) => begin(event, window, 'resize')}
 							/>
 						</g>
@@ -257,10 +258,10 @@
 			<Stack gap="var(--sp-3)" style="min-width: 18rem">
 				<Card>
 					<Stack gap="var(--sp-2)">
-						<Heading level={3} size="sm">{selected ?? 'No selection'}</Heading>
+						<Heading level={3} size="sm">{selected ?? m.designer_no_selection()}</Heading>
 						{#if current}
 							<Cluster gap="var(--sp-2)">
-								<Field label="X" for="rect-x">
+								<Field label={m.designer_x()} for="rect-x">
 									<Input
 										id="rect-x"
 										type="number"
@@ -270,7 +271,7 @@
 										oninput={(event) => setField(0, event.currentTarget.value)}
 									/>
 								</Field>
-								<Field label="Y" for="rect-y">
+								<Field label={m.designer_y()} for="rect-y">
 									<Input
 										id="rect-y"
 										type="number"
@@ -282,7 +283,7 @@
 								</Field>
 							</Cluster>
 							<Cluster gap="var(--sp-2)">
-								<Field label="Width" for="rect-w">
+								<Field label={m.designer_width()} for="rect-w">
 									<Input
 										id="rect-w"
 										type="number"
@@ -292,7 +293,7 @@
 										oninput={(event) => setField(2, event.currentTarget.value)}
 									/>
 								</Field>
-								<Field label="Height" for="rect-h">
+								<Field label={m.designer_height()} for="rect-h">
 									<Input
 										id="rect-h"
 										type="number"
@@ -309,27 +310,27 @@
 									variant={hidden.includes(selected!) ? 'primary' : 'ghost'}
 									onclick={() => toggle('hidden', selected!)}
 								>
-									{hidden.includes(selected!) ? 'Hidden' : 'Hide'}
+									{hidden.includes(selected!) ? m.designer_hidden() : m.designer_hide()}
 								</Button>
 								<Button
 									size="sm"
 									variant={bare.includes(selected!) ? 'primary' : 'ghost'}
 									onclick={() => toggle('bare', selected!)}
 								>
-									{bare.includes(selected!) ? 'Transparent' : 'Make transparent'}
+									{bare.includes(selected!) ? m.designer_transparent() : m.designer_make_transparent()}
 								</Button>
 							</Cluster>
 						{:else}
-							<Text tone="muted">Pick a window on the canvas.</Text>
+							<Text tone="muted">{m.designer_pick_window()}</Text>
 						{/if}
 					</Stack>
 				</Card>
 
 				<Card>
 					<Stack gap="var(--sp-2)">
-						<Heading level={3} size="sm">Other hidden panels</Heading>
+						<Heading level={3} size="sm">{m.designer_other_hidden()}</Heading>
 						<Text tone="muted" size="sm">
-							Ini sections the layout does not place — toolbars, the map, the stance bar.
+							{m.designer_other_hidden_description()}
 						</Text>
 						{#if extras.length}
 							<Cluster gap="var(--sp-1)">
@@ -341,7 +342,7 @@
 							</Cluster>
 						{/if}
 						<Cluster gap="var(--sp-2)">
-							<Field label="Section" for="hide-section">
+							<Field label={m.designer_section()} for="hide-section">
 								<Input
 									id="hide-section"
 									bind:value={section}
@@ -351,7 +352,7 @@
 									onkeydown={(event: KeyboardEvent) => event.key === 'Enter' && addSection()}
 								/>
 							</Field>
-							<Button size="sm" onclick={addSection} disabled={!section.trim()}>Hide</Button>
+							<Button size="sm" onclick={addSection} disabled={!section.trim()}>{m.designer_hide()}</Button>
 						</Cluster>
 					</Stack>
 				</Card>
@@ -359,11 +360,11 @@
 				<Card>
 					<Stack gap="var(--sp-2)">
 						<Cluster justify="space-between">
-							<Heading level={3} size="sm">Problems</Heading>
+							<Heading level={3} size="sm">{m.designer_problems()}</Heading>
 							<Badge tone={problems.length ? 'danger' : 'ok'} mono>{problems.length}</Badge>
 						</Cluster>
 						{#if problems.length === 0}
-							<Text tone="muted">No overlaps, nothing offscreen.</Text>
+							<Text tone="muted">{m.designer_no_problems()}</Text>
 						{:else}
 							<Cluster gap="var(--sp-1)">
 								{#each problems as problem (problem)}
@@ -376,10 +377,10 @@
 
 				<Card>
 					<Cluster gap="var(--sp-2)">
-						<Field label="Screen width" for="screen-w">
+						<Field label={m.designer_screen_width()} for="screen-w">
 							<Input id="screen-w" type="number" bind:value={screenW} size="sm" />
 						</Field>
-						<Field label="Screen height" for="screen-h">
+						<Field label={m.designer_screen_height()} for="screen-h">
 							<Input id="screen-h" type="number" bind:value={screenH} size="sm" />
 						</Field>
 					</Cluster>

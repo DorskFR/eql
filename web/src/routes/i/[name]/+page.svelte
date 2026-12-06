@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ItemDetail from '#lib/ItemDetail.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const key = $derived(page.params.name ?? '');
 </script>
 
 <div class="eq-window eq-inspect">
-	<a class="eq-back" href="/">« Back</a>
+	<a class="eq-back" href="/">{m.item_back()}</a>
 	<ItemDetail {key} />
 </div>
 

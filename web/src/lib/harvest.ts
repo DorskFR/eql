@@ -1,4 +1,5 @@
 import type { HarvestDoc } from './api';
+import { m } from '#lib/paraglide/messages.js';
 
 export type Json = unknown;
 
@@ -173,7 +174,7 @@ export function projectQuest(doc: Json): QuestProjection {
 			: (num(entry.need) ?? null);
 		return {
 			key,
-			quest: str(entry.name) ?? `Quest ${key}`,
+			quest: str(entry.name) ?? m.char_quest_fallback({ key }),
 			have,
 			need,
 			ratio: need && need > 0 ? Math.min(1, have / need) : null,
@@ -333,7 +334,7 @@ export function projectAlltime(doc: Json): AlltimeProjection {
 		}
 	} else if (ALLTIME_KEYS.some((key) => key in doc)) {
 		const key = str(doc.build);
-		builds.push(buildRow('current', key ? buildLabel(key) : 'Current build', doc));
+		builds.push(buildRow('current', key ? buildLabel(key) : m.char_current_build(), doc));
 	}
 	if (!builds.length) return empty;
 

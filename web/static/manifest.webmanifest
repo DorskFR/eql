@@ -1,0 +1,13 @@
+{
+  "name": "eql",
+  "short_name": "eql",
+  "description": "EverQuest Legends character profiles uploaded by a daemon on the game PC.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1b2028",
+  "theme_color": "#1b2028",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

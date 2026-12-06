@@ -1,7 +1,12 @@
 #![cfg(target_os = "linux")]
 
+use eql_core::clock::FakeClock;
 use eqld::{config::Config, daemon::Daemon};
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 use tempfile::TempDir;
 
 fn config(root: &Path, tools: &Path, overlays: &str, enabled: bool) -> Config {
@@ -229,6 +234,48 @@ async fn atlas_overlay_mode_runs_the_atlas_and_never_replays() {
         std::fs::read_to_string(&argv).unwrap().contains("--replay"),
         "replay mode still replays"
     );
+}
+
+#[tokio::test]
+async fn the_replay_waits_for_its_interval_on_the_daemon_clock() {
+    let _game = GAME.lock().await;
+    let root = TempDir::new().unwrap();
+    let tools = TempDir::new().unwrap();
+    game_log(&root);
+    let argv = tools.path().join("argv.txt");
+    install(
+        &tools,
+        "eql_atlas",
+        &format!("echo \"$1\" >> {}", argv.display()),
+    );
+    let replays = || {
+        std::fs::read_to_string(&argv)
+            .unwrap_or_default()
+            .matches("--replay")
+            .count()
+    };
+
+    let clock = FakeClock::at(std::time::UNIX_EPOCH + Duration::from_secs(1_767_225_600));
+    let mut daemon = Daemon::new(tuned(
+        root.path(),
+        tools.path(),
+        "",
+        true,
+        "replay_secs = 120",
+    ))
+    .unwrap()
+    .with_clock(Arc::new(clock.clone()));
+
+    daemon.tick().await;
+    assert_eq!(replays(), 1, "the first tick replays");
+
+    clock.advance(Duration::from_secs(119));
+    daemon.tick().await;
+    assert_eq!(replays(), 1, "not again before the interval");
+
+    clock.advance(Duration::from_secs(1));
+    daemon.tick().await;
+    assert_eq!(replays(), 2, "again once the interval has passed");
 }
 
 #[tokio::test]

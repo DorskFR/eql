@@ -14,15 +14,16 @@
 		type Column
 	} from '@dorsk/tsumikit';
 	import type { CharacterSummary } from '#lib/api.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { useCharacters } from '#lib/queries.ts';
 
 	const characters = useCharacters();
 
 	const columns: Column<CharacterSummary>[] = [
-		{ key: 'name', label: 'Character', sortable: true },
-		{ key: 'server', label: 'Server', sortable: true },
-		{ key: 'last_snapshot_at', label: 'Last synced', sortable: true },
-		{ key: 'snapshot_count', label: 'Snapshots', align: 'right', sortable: true }
+		{ key: 'name', label: m.home_col_character(), sortable: true },
+		{ key: 'server', label: m.home_col_server(), sortable: true },
+		{ key: 'last_snapshot_at', label: m.home_col_last_synced(), sortable: true },
+		{ key: 'snapshot_count', label: m.home_col_snapshots(), align: 'right', sortable: true }
 	];
 
 	const detailPath = (row: CharacterSummary) =>
@@ -31,9 +32,9 @@
 
 <Stack gap="var(--sp-4)">
 	<Cluster justify="space-between">
-		<Heading level={2}>Characters</Heading>
+		<Heading level={2}>{m.home_title()}</Heading>
 		{#if characters.isFetching}
-			<Spinner label="Refreshing" />
+			<Spinner label={m.common_refreshing()} />
 		{/if}
 	</Cluster>
 
@@ -41,16 +42,16 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading characters…</Text>
+				<Text tone="muted">{m.home_loading()}</Text>
 			</Cluster>
 		</Card>
 	{:else if characters.isError}
 		<EmptyState
-			title="Could not load characters"
+			title={m.home_error_title()}
 			description={characters.error.message}
 			icon="alert-circle"
 			tone="danger"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => characters.refetch()}
 		/>
 	{:else}
@@ -61,7 +62,7 @@
 				rowKey={(row) => `${row.server}/${row.name}`}
 				onrowclick={(row) => goto(detailPath(row))}
 				cellSnippets={{ last_snapshot_at: lastSynced, snapshot_count: snapshotCount }}
-				empty="No characters have synced yet."
+				empty={m.home_empty()}
 			/>
 		</Card>
 	{/if}
@@ -71,7 +72,7 @@
 	{#if row.last_snapshot_at}
 		<Timestamp value={row.last_snapshot_at} mode="relative" />
 	{:else}
-		<Text tone="faint">never</Text>
+		<Text tone="faint">{m.home_never()}</Text>
 	{/if}
 {/snippet}
 

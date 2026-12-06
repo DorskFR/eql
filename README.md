@@ -1,16 +1,19 @@
+<img src="docs/assets/icon.svg" width="64" height="64" alt="">
+
 # eql
 
 EverQuest Legends character profiles: a daemon on the game PC uploads gear, stats and fights to a web page.
 
 [![release](https://img.shields.io/github/v/release/DorskFR/eql)](https://github.com/DorskFR/eql/releases)
 [![CI](https://github.com/DorskFR/eql/actions/workflows/ci.yml/badge.svg)](https://github.com/DorskFR/eql/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/DorskFR/eql)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/profile-dark.png">
   <img alt="eql profile page for a level 42 Shadow Knight: equipped items in a slot grid, vitals, attributes and resists summed from the gear, and tabs for best in slot, bags, bank, events, fights, atlas, quests and lifetime stats" src="docs/assets/profile-light.png" width="900">
 </picture>
 
-Magelo-style. `eqld` uploads the client's dumps and logs; `eqls` stores them in Postgres, joins a fan-wiki item database and serves the UI. Unofficial, see [Trademarks](#license-and-trademarks).
+Magelo-style. `eqld` uploads the client's dumps and logs; `eqls` stores them in Postgres, joins a fan-wiki item database and serves the UI. Unofficial, see [License](#license).
 
 ## Features
 
@@ -26,7 +29,7 @@ Magelo-style. `eqld` uploads the client's dumps and logs; `eqls` stores them in 
 # compose.yaml
 services:
   eqls:
-    image: ghcr.io/dorskfr/eqls:0.24.3
+    image: ghcr.io/dorskfr/eqls:0.26.0
     ports: ["8080:8080"]
     environment:
       DATABASE_URL: postgres://eql:eql@db/eql
@@ -43,20 +46,14 @@ services:
 
 ```sh
 docker compose up -d
-curl http://localhost:8080/api/v1/version
+curl http://localhost:8080/version
 ```
 
 ```
-{"version":"0.24.3"}
+{"version":"0.26.0"}
 ```
 
-UI at http://localhost:8080. Reads are public, writes need `EQLS_MACHINE_TOKEN`. Back up `./data`.
-
-Fill the item database once (slow):
-
-```sh
-docker compose exec eqls eqls scrape
-```
+UI at http://localhost:8080. Reads are public, writes need `EQLS_MACHINE_TOKEN`. Back up `./data`. Fill the item database once (slow): `docker compose exec eqls eqls scrape`.
 
 ### 2. Run the daemon on the game machine
 
@@ -71,11 +68,7 @@ url = "http://your-server:8080"
 token = "change-me"
 ```
 
-```sh
-eqld eqld.toml
-```
-
-In game, `/outputfile inventory`:
+Run `eqld eqld.toml`, then `/outputfile inventory` in game:
 
 ```
 INFO eqld::daemon: uploading inventory character=Ashvale server=erudin entries=2
@@ -85,14 +78,6 @@ INFO eqld::daemon: uploaded inventory character=Ashvale server=erudin entries=2 
 The character appears at `/c/<server>/<name>`.
 
 ## Usage
-
-### Put the dumps on one button
-
-```sh
-eqld eqld.toml install-social
-```
-
-Adds the `EQLD` social to every character's hotbar 1. See [docs/eqld.md](docs/eqld.md#the-in-game-eqld-button).
 
 ### Design a UI layout and install it
 
@@ -122,12 +107,6 @@ hidden = ["dps"]
 
 Runs a patched third-party log reader every two minutes. See [docs/log-reader.md](docs/log-reader.md).
 
-### Show item icons
-
-```sh
-eqld eqld.toml upload-icons
-```
-
 ## Configuration
 
 Full reference: [docs/eqld.md](docs/eqld.md). eqls variables: [docs/development.md](docs/development.md#running-eqls-locally).
@@ -136,21 +115,13 @@ Full reference: [docs/eqld.md](docs/eqld.md). eqls variables: [docs/development.
 |---|---|---|
 | `game.root` | required | The game folder, the one holding `eqgame.exe` |
 | `api.url`, `api.token` | required | eqls base URL and its machine token |
-| `api.token_env` | none | Read the token from this environment variable instead |
-| `--headless` (flag) | off | No overlay, social or skin, whatever the config says: for a desktop a bot reads |
-| `game.poll_secs` | `5` | Seconds between scans of the game folder |
 | `socials.enabled` | `false` | Keep the `EQLD` button applied after each session |
 | `skin.enabled`, `skin.layout` | `false`, none | Keep a layout from the server installed |
 | `tools.log_reader.enabled` | `false` | Run the log reader and upload fights, quests and lifetime stats |
-| `log.upload` | `true` | Send eqld's own log to the server, readable under **Devices** |
 
-## How to update
+## Update
 
-```sh
-docker compose pull && docker compose up -d
-```
-
-Bump the image tag in `compose.yaml` first. eqld does not self-update: replace it with the binary from the same release.
+Bump the image tag in `compose.yaml`, then `docker compose pull && docker compose up -d`. eqld does not self-update: replace it with the binary from the same release.
 
 ## Limitations
 
@@ -170,9 +141,9 @@ cargo test --workspace
 
 See [docs/development.md](docs/development.md).
 
-## License and trademarks
+## License
 
-MIT (`Cargo.toml`); no LICENSE file yet.
+[MIT](LICENSE).
 
 EverQuest is a registered trademark, and EverQuest Legends a trademark, of Daybreak Game Company LLC in the United States and/or other countries. eql is an unofficial fan tool, not affiliated with, endorsed by or sponsored by Daybreak Game Company LLC.
 
