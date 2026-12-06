@@ -29,7 +29,7 @@ Magelo-style. `eqld` uploads the client's dumps and logs; `eqls` stores them in 
 # compose.yaml
 services:
   eqls:
-    image: ghcr.io/dorskfr/eqls:0.26.0
+    image: ghcr.io/dorskfr/eqls:0.26.1
     ports: ["8080:8080"]
     environment:
       DATABASE_URL: postgres://eql:eql@db/eql
@@ -50,7 +50,7 @@ curl http://localhost:8080/version
 ```
 
 ```
-{"version":"0.26.0"}
+{"version":"0.26.1"}
 ```
 
 UI at http://localhost:8080. Reads are public, writes need `EQLS_MACHINE_TOKEN`. Back up `./data`. Fill the item database once (slow): `docker compose exec eqls eqls scrape`.
