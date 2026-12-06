@@ -1,4 +1,5 @@
 import type { LogEvent } from './api';
+import { m } from '#lib/paraglide/messages.js';
 
 type Tone = 'neutral' | 'info' | 'ok' | 'warn' | 'danger';
 
@@ -22,21 +23,25 @@ export function describeEvent(event: LogEvent): string {
 	const { payload } = event;
 	switch (event.kind) {
 		case 'loot':
-			return `Looted ${payload.item ?? 'something'}`;
+			return m.char_event_loot({ item: payload.item ?? m.char_event_something() });
 		case 'level':
-			return `Reached level ${payload.level ?? '?'}`;
+			return m.char_event_level({ level: payload.level ?? '?' });
 		case 'zone':
-			return `Entered ${payload.zone ?? 'a new zone'}`;
+			return m.char_event_zone({ zone: payload.zone ?? m.char_event_new_zone() });
 		case 'death':
-			return payload.killer ? `Slain by ${payload.killer}` : 'Died';
+			return payload.killer ? m.char_event_slain({ killer: payload.killer }) : m.char_event_died();
 		case 'location':
-			return `At ${coord(payload.y)}, ${coord(payload.x)}, ${coord(payload.z)}`;
+			return m.char_event_location({ y: coord(payload.y), x: coord(payload.x), z: coord(payload.z) });
 		case 'skill':
-			return `${payload.skill ?? 'A skill'} improved to ${payload.value ?? '?'}`;
+			return m.char_event_skill({
+				skill: payload.skill ?? m.char_event_a_skill(),
+				value: payload.value ?? '?'
+			});
 		case 'who':
-			return `Level ${payload.level ?? '?'} ${(payload.classes ?? []).join('/')}${
-				payload.race ? ` ${payload.race}` : ''
-			}`.trim();
+			return `${m.char_level_classes({
+				level: payload.level ?? '?',
+				classes: (payload.classes ?? []).join('/')
+			})}${payload.race ? ` ${payload.race}` : ''}`.trim();
 		default:
 			return event.kind;
 	}

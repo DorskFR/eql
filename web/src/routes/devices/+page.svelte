@@ -14,6 +14,7 @@
 	} from '@dorsk/tsumikit';
 	import { endpoints, type DeviceSummary, type SessionLog, type SessionSummary } from '#lib/api.ts';
 	import { tokenStore } from '#lib/layout.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let token = $state(tokenStore.load());
 	let devices = $state<DeviceSummary[]>([]);
@@ -61,15 +62,15 @@
 </script>
 
 <Stack gap="var(--sp-4)">
-	<Heading level={2}>Devices</Heading>
+	<Heading level={2}>{m.devices_title()}</Heading>
 
 	<Card>
 		<Cluster gap="var(--sp-2)" align="flex-end">
-			<Field label="Machine token" for="devices-token" hint="Kept in this browser only.">
+			<Field label={m.common_machine_token()} for="devices-token" hint={m.devices_token_hint()}>
 				<Input id="devices-token" type="password" bind:value={token} mono size="sm" />
 			</Field>
 			<Button variant="primary" disabled={!token || busy} onclick={load}>
-				{busy ? 'Loading…' : 'Load'}
+				{busy ? m.devices_loading() : m.devices_load()}
 			</Button>
 		</Cluster>
 		{#if error}<Text tone="danger">{error}</Text>{/if}
@@ -77,8 +78,8 @@
 
 	{#if devices.length === 0}
 		<EmptyState
-			title="No devices yet"
-			description="Load with the machine token, or wait for an eqld with [log] upload on to check in."
+			title={m.devices_empty_title()}
+			description={m.devices_empty_description()}
 			icon="info"
 		/>
 	{:else}
@@ -95,22 +96,22 @@
 			{/each}
 		</Cluster>
 		<Text tone="muted" size="sm">
-			Last seen {when(devices.find((row) => row.device === device)?.last_at ?? devices[0].last_at)}
+			{m.devices_last_seen({ when: when(devices.find((row) => row.device === device)?.last_at ?? devices[0].last_at) })}
 		</Text>
 	{/if}
 
 	{#if sessions.length}
 		<Card>
 			<Stack gap="var(--sp-2)">
-				<Heading level={3} size="sm">Sessions on {device}</Heading>
+				<Heading level={3} size="sm">{m.devices_sessions_on({ device })}</Heading>
 				{#each sessions as row (row.session)}
 					<Cluster justify="space-between" gap="var(--sp-2)">
 						<Button size="sm" variant="ghost" onclick={() => openSession(row.session)}>
 							{when(row.started_at)}
 						</Button>
 						<Cluster gap="var(--sp-1)">
-							<Badge mono>{row.lines} lines</Badge>
-							{#if row.dropped > 0}<Badge tone="danger" mono>{row.dropped} dropped</Badge>{/if}
+							<Badge mono>{m.devices_lines({ n: row.lines })}</Badge>
+							{#if row.dropped > 0}<Badge tone="danger" mono>{m.devices_dropped({ n: row.dropped })}</Badge>{/if}
 						</Cluster>
 					</Cluster>
 				{/each}
@@ -123,13 +124,13 @@
 			<Stack gap="var(--sp-2)">
 				<Cluster justify="space-between">
 					<Heading level={3} size="sm">{log.session}</Heading>
-					<Field label="Filter" for="log-filter">
-						<Input id="log-filter" bind:value={filter} mono size="sm" placeholder="warn" />
+					<Field label={m.devices_filter()} for="log-filter">
+						<Input id="log-filter" bind:value={filter} mono size="sm" placeholder={m.devices_filter_placeholder()} />
 					</Field>
 				</Cluster>
 				{#if log.dropped > 0}
 					<Text tone="danger" size="sm">
-						{log.dropped} line(s) were dropped before upload; this session is incomplete.
+						{m.devices_dropped_warning({ n: log.dropped })}
 					</Text>
 				{/if}
 				<pre class="log">{lines.join('\n')}</pre>

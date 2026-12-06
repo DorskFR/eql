@@ -1,7 +1,7 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.5.7/schema.json",
 	"files": {
-		"includes": ["src/**/*.ts", "!**/*.d.ts"]
+		"includes": ["src/**/*.ts", "!**/*.d.ts", "!src/lib/paraglide/**"]
 	},
 	"formatter": {
 		"enabled": false

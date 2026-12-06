@@ -1,4 +1,5 @@
 import type { BaseAttributes, GearStats, InventoryEntry, ItemStats, WeaponSummary } from './api';
+import { m } from '#lib/paraglide/messages.js';
 
 export function itemPath(name: string): string {
 	return `/i/${encodeURIComponent(name)}`;
@@ -52,21 +53,21 @@ export function equippedTotals(entries: InventoryEntry[]): EquippedTotals {
 }
 
 export const RESISTS = [
-	['sv_fire', 'Fire'],
-	['sv_cold', 'Cold'],
-	['sv_magic', 'Magic'],
-	['sv_disease', 'Disease'],
-	['sv_poison', 'Poison']
+	['sv_fire', m.item_resist_fire()],
+	['sv_cold', m.item_resist_cold()],
+	['sv_magic', m.item_resist_magic()],
+	['sv_disease', m.item_resist_disease()],
+	['sv_poison', m.item_resist_poison()]
 ] as const;
 
 export const ATTRIBUTES = [
-	['str', 'STR'],
-	['sta', 'STA'],
-	['agi', 'AGI'],
-	['dex', 'DEX'],
-	['wis', 'WIS'],
-	['int', 'INT'],
-	['cha', 'CHA']
+	['str', m.item_attr_str()],
+	['sta', m.item_attr_sta()],
+	['agi', m.item_attr_agi()],
+	['dex', m.item_attr_dex()],
+	['wis', m.item_attr_wis()],
+	['int', m.item_attr_int()],
+	['cha', m.item_attr_cha()]
 ] as const;
 
 export function pairs(
@@ -114,13 +115,13 @@ export function weaponDamageDelay(weapon: WeaponSummary): string {
 
 export function flags(stats: ItemStats): string[] {
 	const named: [boolean, string][] = [
-		[stats.magic, 'Magic'],
-		[stats.lore, 'Lore'],
-		[stats.no_drop, 'No Drop'],
-		[stats.no_trade, 'No Trade'],
-		[stats.quest_item, 'Quest'],
-		[stats.temporary, 'Temporary'],
-		[stats.expendable, 'Expendable']
+		[stats.magic, m.item_flag_magic()],
+		[stats.lore, m.item_flag_lore()],
+		[stats.no_drop, m.item_flag_no_drop()],
+		[stats.no_trade, m.item_flag_no_trade()],
+		[stats.quest_item, m.item_flag_quest()],
+		[stats.temporary, m.item_flag_temporary()],
+		[stats.expendable, m.item_flag_expendable()]
 	];
 	return named.filter(([on]) => on).map(([, label]) => label);
 }

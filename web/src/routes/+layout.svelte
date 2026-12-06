@@ -3,9 +3,12 @@
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import { page } from '$app/state';
 	import { Hmm } from '@dorsk/hmm';
-	import { Cluster, Container, Heading, Link, Stack, THEME_PREPAINT, ThemePicker } from '@dorsk/tsumikit';
+	import { Cluster, Container, Link, Stack, THEME_PREPAINT, ThemePicker } from '@dorsk/tsumikit';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { children } = $props();
+
+	const uiVersion = __UI_VERSION__;
 
 	const queryClient = new QueryClient({
 		defaultOptions: {
@@ -14,10 +17,15 @@
 	});
 
 	let serverVersion = $state('');
+	let hmmEndpoint = $state<string | null>(null);
 	$effect(() => {
 		fetch('/api/v1/version')
 			.then((r) => r.json())
 			.then((v: { version: string }) => (serverVersion = v.version))
+			.catch(() => {});
+		fetch('/api/v1/ui-config')
+			.then((r) => r.json())
+			.then((c: { hmmEndpoint: string | null }) => (hmmEndpoint = c.hmmEndpoint))
 			.catch(() => {});
 	});
 </script>
@@ -29,46 +37,58 @@
 <QueryClientProvider client={queryClient}>
 	<Container pad>
 		<Stack gap="var(--sp-5)">
-			<Cluster justify="space-between">
+			<Cluster justify="space-between" align="start">
 				<Cluster gap="var(--sp-4)">
-					<Link href="/">
-						<Heading level={1} size="lg">eql</Heading>
-					</Link>
-					<Link href="/layouts">Layouts</Link>
-					<Link href="/devices">Devices</Link>
+					<div class="brand">
+						<a href="/" class="home">
+							<img src="/favicon.svg" alt="" width="28" height="28" />
+							<span class="name">{m.app_name()}</span>
+						</a>
+						<span class="versions">
+							{m.version_server({ version: serverVersion || '…' })} ·
+							{m.version_ui({ version: uiVersion })}
+						</span>
+					</div>
+					<Link href="/layouts">{m.nav_layouts()}</Link>
+					<Link href="/devices">{m.nav_devices()}</Link>
 				</Cluster>
 				<ThemePicker />
 			</Cluster>
 			{@render children()}
-			{#if serverVersion}
-				<footer class="version">
-					<a href="https://github.com/DorskFR/eql/releases/tag/v{serverVersion}">
-						eql v{serverVersion}
-					</a>
-				</footer>
-			{/if}
 		</Stack>
 	</Container>
 </QueryClientProvider>
-<Hmm
-	projectKey="eql"
-	endpoint="https://hmm.dorsk.dev"
-	launcher={{ form: 'edge', side: 'right', align: 'center' }}
-	context={() => ({ route: page.url.pathname, appVersion: serverVersion })}
-/>
+{#if hmmEndpoint}
+	<Hmm
+		projectKey="eql"
+		endpoint={hmmEndpoint}
+		launcher={{ form: 'edge', side: 'right', align: 'center' }}
+		context={() => ({ route: page.url.pathname, serverVersion, uiVersion })}
+	/>
+{/if}
 
 <style>
-	.version {
-		text-align: center;
-		font-size: 0.7rem;
+	.brand {
+		display: grid;
+		gap: 2px;
 	}
 
-	.version a {
-		color: var(--text-muted, #8a8470);
+	.home {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--sp-2);
+		color: inherit;
 		text-decoration: none;
 	}
 
-	.version a:hover {
-		text-decoration: underline;
+	.name {
+		font-size: var(--fs-lg);
+		font-weight: 700;
+	}
+
+	.versions {
+		font-size: var(--fs-xs);
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
 	}
 </style>

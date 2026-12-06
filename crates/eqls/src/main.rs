@@ -63,7 +63,8 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::spawn(migrate_forever(pool.clone()));
 
-    let state = AppState::new(pool, machine_token);
+    let state = AppState::new(pool, machine_token, eql_core::clock::system())
+        .with_hmm_endpoint(std::env::var("EQLS_HMM_ENDPOINT").ok());
     let listener = tokio::net::TcpListener::bind(&listen_addr).await?;
     tracing::info!(addr = %listen_addr, web_dist = %web_dist.display(), "eqls listening");
     axum::serve(listener, app::router(state, web_dist)).await?;

@@ -1,4 +1,5 @@
 import type { InventoryEntry } from './api';
+import { m } from '#lib/paraglide/messages.js';
 
 const CONTAINER_PREFIXES = ['General', 'Bank', 'SharedBank'];
 
@@ -98,7 +99,7 @@ export function bags<T extends InventoryEntry>(entries: T[]): Bag<T>[] {
 		const id = `${match[1]}${match[2]}`;
 		let bag = byNumber.get(id);
 		if (!bag) {
-			bag = { key: id, label: `${match[1] === 'General' ? 'Slot' : match[1]} ${match[2]}`, container: null, contents: [] };
+			bag = { key: id, label: match[1] === 'General' ? m.char_bag_slot({ n: match[2] }) : `${match[1]} ${match[2]}`, container: null, contents: [] };
 			byNumber.set(id, bag);
 		}
 		if (match[3]) {

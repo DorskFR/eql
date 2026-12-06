@@ -19,6 +19,7 @@
 	} from '@dorsk/tsumikit';
 	import { endpoints, type LayoutSummary } from '#lib/api.ts';
 	import { tokenStore } from '#lib/layout.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { useLayouts } from '#lib/queries.ts';
 
 	const layouts = useLayouts();
@@ -30,10 +31,10 @@
 	let error = $state('');
 
 	const columns: Column<LayoutSummary>[] = [
-		{ key: 'name', label: 'Layout', sortable: true },
-		{ key: 'windows', label: 'Windows', align: 'right', sortable: true },
-		{ key: 'screen_w', label: 'Screen', sortable: true },
-		{ key: 'updated_at', label: 'Updated', sortable: true }
+		{ key: 'name', label: m.layouts_col_layout(), sortable: true },
+		{ key: 'windows', label: m.layouts_col_windows(), align: 'right', sortable: true },
+		{ key: 'screen_w', label: m.layouts_col_screen(), sortable: true },
+		{ key: 'updated_at', label: m.layouts_col_updated(), sortable: true }
 	];
 
 	async function cloneDefault() {
@@ -54,10 +55,10 @@
 
 <Stack gap="var(--sp-4)">
 	<Cluster justify="space-between">
-		<Heading level={2}>Layouts</Heading>
+		<Heading level={2}>{m.layouts_title()}</Heading>
 		<Cluster gap="var(--sp-2)">
-			{#if layouts.isFetching}<Spinner label="Refreshing" />{/if}
-			<Button variant="primary" onclick={() => (creating = true)}>Clone default</Button>
+			{#if layouts.isFetching}<Spinner label={m.common_refreshing()} />{/if}
+			<Button variant="primary" onclick={() => (creating = true)}>{m.layouts_clone_default()}</Button>
 		</Cluster>
 	</Cluster>
 
@@ -65,24 +66,24 @@
 		<Card>
 			<Cluster gap="var(--sp-2)">
 				<Spinner />
-				<Text tone="muted">Loading layouts…</Text>
+				<Text tone="muted">{m.layouts_loading()}</Text>
 			</Cluster>
 		</Card>
 	{:else if layouts.isError}
 		<EmptyState
-			title="Could not load layouts"
+			title={m.layouts_error_title()}
 			description={layouts.error.message}
 			icon="alert-circle"
 			tone="danger"
-			actionLabel="Retry"
+			actionLabel={m.common_retry()}
 			onAction={() => layouts.refetch()}
 		/>
 	{:else if layouts.data.length === 0}
 		<EmptyState
-			title="No layouts yet"
-			description="Start from the dorskui template and drag the windows where you want them."
+			title={m.layouts_empty_title()}
+			description={m.layouts_empty_description()}
 			icon="grid"
-			actionLabel="Clone default"
+			actionLabel={m.layouts_clone_default()}
 			onAction={() => (creating = true)}
 		/>
 	{:else}
@@ -107,16 +108,16 @@
 {/snippet}
 
 {#if creating}
-	<Modal title="Clone the default layout" onclose={() => (creating = false)}>
+	<Modal title={m.layouts_clone_title()} onclose={() => (creating = false)}>
 		{#snippet body()}
 			<Stack gap="var(--sp-3)">
-				<Field label="Layout name" for="new-layout-name">
+				<Field label={m.layouts_name_label()} for="new-layout-name">
 					<Input id="new-layout-name" bind:value={newName} mono />
 				</Field>
 				<Field
-					label="Machine token"
+					label={m.common_machine_token()}
 					for="new-layout-token"
-					hint="Stored in this browser only; a stopgap until eqls has real auth."
+					hint={m.layouts_token_hint()}
 					error={error || undefined}
 				>
 					<Input id="new-layout-token" type="password" bind:value={token} mono />
@@ -125,13 +126,13 @@
 		{/snippet}
 		{#snippet footer()}
 			<Cluster justify="flex-end" gap="var(--sp-2)">
-				<Button variant="ghost" onclick={() => (creating = false)}>Cancel</Button>
+				<Button variant="ghost" onclick={() => (creating = false)}>{m.layouts_cancel()}</Button>
 				<Button
 					variant="primary"
 					disabled={busy || !newName.trim() || !token}
 					onclick={cloneDefault}
 				>
-					{busy ? 'Creating…' : 'Create'}
+					{busy ? m.layouts_creating() : m.layouts_create()}
 				</Button>
 			</Cluster>
 		{/snippet}

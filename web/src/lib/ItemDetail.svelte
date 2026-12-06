@@ -2,6 +2,7 @@
 	import { Timestamp } from '@dorsk/tsumikit';
 	import type { ItemStats } from '#lib/api.ts';
 	import { ATTRIBUTES, iconUrl, itemPath, flags, ratio, RESISTS, wikiUrl } from '#lib/items.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { useItem } from '#lib/queries.ts';
 
 	let { key, pageLink = false }: { key: string; pageLink?: boolean } = $props();
@@ -27,24 +28,24 @@
 
 	const vitalsLine = (s: ItemStats) =>
 		statLine(s, [
-			['hp', 'HP'],
-			['mana', 'MANA'],
-			['endurance', 'END'],
-			['hp_regen', 'HP REGEN'],
-			['mana_regen', 'MANA REGEN']
+			['hp', m.common_stat_hp()],
+			['mana', m.common_stat_mana_caps()],
+			['endurance', m.item_stat_end()],
+			['hp_regen', m.item_stat_hp_regen()],
+			['mana_regen', m.item_stat_mana_regen()]
 		] as const);
 
 	const resistLine = (s: ItemStats) =>
-		statLine(s, RESISTS.map(([k, label]) => [k, `SV ${label.toUpperCase()}`] as const));
+		statLine(s, RESISTS.map(([k, label]) => [k, m.common_stat_resist({ resist: label.toUpperCase() })] as const));
 </script>
 
 {#if item.isPending}
-	<div class="eq-panel eq-faint">Consulting the item database…</div>
+	<div class="eq-panel eq-faint">{m.item_loading()}</div>
 {:else if item.isError || !stats}
 	<div class="eq-panel">
 		<div class="eq-title">{decodeURIComponent(key)}</div>
 		<div class="eq-faint">
-			Item not in the database — nothing scraped from eqlwiki matches this name yet.
+			{m.item_not_found()}
 		</div>
 	</div>
 {:else}
@@ -67,24 +68,24 @@
 			<div class="eq-line eq-flags">{flags(stats).map((f) => f.toUpperCase()).join('  ')}</div>
 		{/if}
 		{#if stats.slots.length}
-			<div class="eq-line">Slot: {stats.slots.join(' ')}</div>
+			<div class="eq-line">{m.item_slot({ slots: stats.slots.join(' ') })}</div>
 		{/if}
 		{#if stats.item_type}
 			<div class="eq-line">
-				Skill: {stats.item_type}{stats.delay ? `  Atk Delay: ${stats.delay}` : ''}
+				{m.item_skill({ skill: stats.item_type })}{stats.delay ? `  ${m.item_atk_delay({ delay: stats.delay })}` : ''}
 			</div>
 		{/if}
 		{#if stats.damage}
-			<div class="eq-line">DMG: {stats.damage}{ratio(stats) ? `  (ratio ${ratio(stats)})` : ''}</div>
+			<div class="eq-line">{m.item_dmg({ damage: stats.damage })}{ratio(stats) ? `  ${m.item_ratio({ ratio: ratio(stats) })}` : ''}</div>
 		{/if}
 		{#if stats.backstab}
-			<div class="eq-line">Backstab DMG: {stats.backstab}</div>
+			<div class="eq-line">{m.item_backstab({ damage: stats.backstab })}</div>
 		{/if}
 		{#if stats.range}
-			<div class="eq-line">Range: {stats.range}</div>
+			<div class="eq-line">{m.item_range({ range: stats.range })}</div>
 		{/if}
 		{#if stats.ac}
-			<div class="eq-line">AC: {stats.ac}</div>
+			<div class="eq-line">{m.item_ac({ ac: stats.ac })}</div>
 		{/if}
 		{#if statLine(stats, ATTRIBUTES)}
 			<div class="eq-line">{statLine(stats, ATTRIBUTES)}</div>
@@ -96,67 +97,67 @@
 			<div class="eq-line">{resistLine(stats)}</div>
 		{/if}
 		{#if stats.haste}
-			<div class="eq-line">Haste: +{stats.haste}%</div>
+			<div class="eq-line">{m.item_haste({ haste: stats.haste })}</div>
 		{/if}
 		{#if stats.weight_reduction}
-			<div class="eq-line">Weight Reduction: {stats.weight_reduction}%</div>
+			<div class="eq-line">{m.item_weight_reduction({ value: stats.weight_reduction })}</div>
 		{/if}
 		{#if stats.capacity}
 			<div class="eq-line">
-				Capacity: {stats.capacity}{stats.size_capacity
-					? `  Size Capacity: ${stats.size_capacity}`
+				{m.item_capacity({ capacity: stats.capacity })}{stats.size_capacity
+					? `  ${m.item_size_capacity({ capacity: stats.size_capacity })}`
 					: ''}
 			</div>
 		{/if}
 		{#if stats.charges}
-			<div class="eq-line">Charges: {stats.charges}</div>
+			<div class="eq-line">{m.item_charges({ charges: stats.charges })}</div>
 		{/if}
 		{#if stats.weight !== null || stats.size}
 			<div class="eq-line">
-				{stats.weight !== null ? `WT: ${stats.weight}` : ''}{stats.size
-					? `  Size: ${stats.size}`
+				{stats.weight !== null ? m.item_weight({ weight: stats.weight }) : ''}{stats.size
+					? `  ${m.item_size({ size: stats.size })}`
 					: ''}
 			</div>
 		{/if}
-		<div class="eq-line">Class: {stats.classes.length ? stats.classes.join(' ') : 'ALL'}</div>
-		<div class="eq-line">Race: {stats.races.length ? stats.races.join(' ') : 'ALL'}</div>
+		<div class="eq-line">{m.item_class({ classes: stats.classes.length ? stats.classes.join(' ') : m.item_all() })}</div>
+		<div class="eq-line">{m.item_race({ races: stats.races.length ? stats.races.join(' ') : m.item_all() })}</div>
 		{#if stats.deity}
-			<div class="eq-line">Deity: {stats.deity}</div>
+			<div class="eq-line">{m.item_deity({ deity: stats.deity })}</div>
 		{/if}
 
 		{#each stats.effects as effect (effect.name)}
 			<div class="eq-line eq-effect">
-				{effect.kind === 'worn' ? 'Worn Effect' : 'Effect'}: {effect.name}
-				{#if effect.casting_time}(Casting Time: {effect.casting_time}){/if}
-				{#if effect.level}at Level {effect.level}{/if}
-				{#if effect.cooldown_seconds}— cooldown {effect.cooldown_seconds}s{/if}
+				{effect.kind === 'worn' ? m.item_worn_effect({ name: effect.name }) : m.item_effect({ name: effect.name })}
+				{#if effect.casting_time}{m.item_casting_time({ time: effect.casting_time })}{/if}
+				{#if effect.level}{m.item_effect_level({ level: effect.level })}{/if}
+				{#if effect.cooldown_seconds}{m.item_cooldown({ seconds: effect.cooldown_seconds })}{/if}
 				{#if effect.restriction}<span class="eq-faint"> {effect.restriction}</span>{/if}
 			</div>
 		{/each}
 		{#if stats.focus_effect}
-			<div class="eq-line eq-effect">Focus Effect: {stats.focus_effect}</div>
+			<div class="eq-line eq-effect">{m.item_focus_effect({ name: stats.focus_effect })}</div>
 		{/if}
 		{#if stats.required_level}
-			<div class="eq-line">Required level of {stats.required_level}.</div>
+			<div class="eq-line">{m.item_required_level({ level: stats.required_level })}</div>
 		{/if}
 		{#if stats.era}
-			<div class="eq-line eq-faint">Era: {stats.era}</div>
+			<div class="eq-line eq-faint">{m.item_era({ era: stats.era })}</div>
 		{/if}
 
 		<div class="eq-foot">
 			{#if item.data?.upgrade}
-				<span>merge tier +{item.data.upgrade} applied</span>
+				<span>{m.item_merge_tier({ tier: item.data.upgrade })}</span>
 			{/if}
 			{#if item.data}
 				<a class="eq-wikilink" href={wikiUrl(item.data.name)} target="_blank" rel="noopener">
-					view on eqlwiki ↗
+					{m.item_view_wiki()}
 				</a>
 			{/if}
 			{#if pageLink}
-				<a class="eq-wikilink" href={itemPath(key)}>open page</a>
+				<a class="eq-wikilink" href={itemPath(key)}>{m.item_open_page()}</a>
 			{/if}
 			<span>
-				scraped <Timestamp value={item.data?.scraped_at ?? ''} mode="relative" details={false} />
+				{m.item_scraped()} <Timestamp value={item.data?.scraped_at ?? ''} mode="relative" details={false} />
 			</span>
 		</div>
 	</div>

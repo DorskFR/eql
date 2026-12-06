@@ -13,7 +13,7 @@
 
 ## Checks
 
-These are what CI runs:
+`.githooks/pre-commit` checks formatting and lint of staged files, `.githooks/pre-push` runs clippy, the tests and `svelte-check`. CI runs:
 
 ```sh
 cargo fmt --all --check
@@ -22,6 +22,10 @@ cargo test --workspace
 (cd web && npm ci && npm run check && npm test && npm run build)
 vendor/eql-log-reader/apply.sh /tmp/eql-log-reader
 ```
+
+## UI text
+
+Every UI string is a [Paraglide](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) message in `web/messages/en.json`, compiled to `web/src/lib/paraglide` by `npm run paraglide` (also run by `check`, `test` and the build).
 
 ## Running eqls locally
 
@@ -34,6 +38,7 @@ eqls needs Postgres and two environment variables:
 | `LISTEN_ADDR` | `0.0.0.0:8080` | Address the HTTP server binds |
 | `WEB_DIST` | `web/build` | Directory of the built web UI |
 | `RUST_LOG` | `info` | Log filter |
+| `EQLS_HMM_ENDPOINT` | unset | Feedback panel endpoint served to the UI; the panel is hidden when unset |
 
 Besides serving, the binary has three one-shot subcommands that fill the item database:
 

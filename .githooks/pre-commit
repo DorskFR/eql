@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+root=$(git rev-parse --show-toplevel)
+rs=$(git diff --cached --name-only --diff-filter=ACMR -- '*.rs')
+web=$(git diff --cached --name-only --diff-filter=ACMR -- 'web/src/*.ts' | sed 's|^web/||')
+if [ -n "$rs" ]; then
+	cd "$root" && cargo fmt --all --check
+fi
+if [ -n "$web" ]; then
+	cd "$root/web" && echo "$web" | xargs npx biome lint --no-errors-on-unmatched
+fi

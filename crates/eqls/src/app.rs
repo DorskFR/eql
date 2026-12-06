@@ -17,6 +17,7 @@ use axum::{
 };
 use eql_core::{
     api::{HarvestDoc, InventoryUpload, LogBatch, LogEventKind, HARVEST_BODY_LIMIT, HARVEST_KINDS},
+    clock::SharedClock,
     inventory::InventoryEntry,
     layout::{Layout, Style},
 };
@@ -36,6 +37,8 @@ const SHEET_LIMIT: usize = 1024 * 1024;
 pub struct AppState {
     pub pool: PgPool,
     pub machine_token: Arc<str>,
+    hmm_endpoint: Option<Arc<str>>,
+    clock: SharedClock,
     icons: Arc<RwLock<IconCache>>,
 }
 
@@ -83,12 +86,26 @@ pub fn machine_token(raw: &str) -> Result<Arc<str>, BlankMachineToken> {
 }
 
 impl AppState {
-    pub fn new(pool: PgPool, machine_token: Arc<str>) -> Self {
+    pub fn new(pool: PgPool, machine_token: Arc<str>, clock: SharedClock) -> Self {
         Self {
             pool,
             machine_token,
+            hmm_endpoint: None,
+            clock,
             icons: Arc::default(),
         }
+    }
+
+    fn now(&self) -> OffsetDateTime {
+        OffsetDateTime::from(self.clock.now())
+    }
+
+    pub fn with_hmm_endpoint(mut self, endpoint: Option<String>) -> Self {
+        self.hmm_endpoint = endpoint
+            .map(|e| e.trim().to_owned())
+            .filter(|e| !e.is_empty())
+            .map(Arc::from);
+        self
     }
 }
 
@@ -148,6 +165,7 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
             get(list_fights),
         )
         .route("/api/v1/version", get(version))
+        .route("/api/v1/ui-config", get(ui_config))
         .route("/api/v1/icons/{file}", get(get_icon))
         .route("/api/v1/items", get(search_items))
         .route("/api/v1/items/{key}", get(get_item))
@@ -164,6 +182,7 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
         .route("/readyz", get(readyz))
+        .route("/version", get(version))
         .merge(api)
         .fallback_service(web)
         .with_state(state)
@@ -175,6 +194,10 @@ async fn healthz() -> &'static str {
 
 async fn version() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }))
+}
+
+async fn ui_config(State(state): State<AppState>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "hmmEndpoint": state.hmm_endpoint.as_deref() }))
 }
 
 async fn readyz(State(state): State<AppState>) -> Response {
@@ -243,7 +266,7 @@ async fn ingest(
         Some(secs) => {
             OffsetDateTime::from_unix_timestamp(secs).map_err(|_| AppError::BadCapturedAt(secs))?
         }
-        None => OffsetDateTime::now_utc(),
+        None => state.now(),
     };
 
     let mut tx = state.pool.begin().await?;
@@ -521,7 +544,7 @@ async fn ingest_harvest(
         Some(secs) => {
             OffsetDateTime::from_unix_timestamp(secs).map_err(|_| AppError::BadCapturedAt(secs))?
         }
-        None => OffsetDateTime::now_utc(),
+        None => state.now(),
     };
 
     let mut tx = state.pool.begin().await?;
@@ -1689,7 +1712,7 @@ async fn ingest_device_logs(
         Some(unix) => {
             OffsetDateTime::from_unix_timestamp(unix).map_err(|_| AppError::BadCapturedAt(unix))?
         }
-        None => OffsetDateTime::now_utc(),
+        None => state.now(),
     };
 
     let stored = sqlx::query(
@@ -2063,6 +2086,7 @@ impl IntoResponse for AppError {
 mod tests {
     use super::*;
     use axum::body::Body;
+    use eql_core::clock;
     use http_body_util::BodyExt;
     use sqlx::postgres::{PgConnectOptions, PgConnection};
     use sqlx::Connection;
@@ -2075,7 +2099,7 @@ mod tests {
             .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
             .unwrap();
         router(
-            AppState::new(pool, Arc::from("s3cret")),
+            AppState::new(pool, Arc::from("s3cret"), clock::system()),
             PathBuf::from("web/build"),
         )
     }
@@ -2098,6 +2122,49 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response.into_body().collect().await.unwrap().to_bytes();
         assert_eq!(&body[..], b"ok");
+    }
+
+    async fn get_json(app: Router, uri: &str) -> serde_json::Value {
+        let response = app
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        serde_json::from_slice(&body).unwrap()
+    }
+
+    #[tokio::test]
+    async fn version_is_served_at_root_and_under_api() {
+        let expected = serde_json::json!({ "version": env!("CARGO_PKG_VERSION") });
+        assert_eq!(get_json(test_app(), "/version").await, expected);
+        assert_eq!(get_json(test_app(), "/api/v1/version").await, expected);
+    }
+
+    #[tokio::test]
+    async fn ui_config_hides_hmm_unless_configured() {
+        assert_eq!(
+            get_json(test_app(), "/api/v1/ui-config").await,
+            serde_json::json!({ "hmmEndpoint": null })
+        );
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
+            .unwrap();
+        for (raw, expected) in [
+            (Some("  "), serde_json::Value::Null),
+            (
+                Some("https://feedback.example"),
+                "https://feedback.example".into(),
+            ),
+        ] {
+            let state = AppState::new(pool.clone(), Arc::from("s3cret"), clock::system())
+                .with_hmm_endpoint(raw.map(str::to_owned));
+            let app = router(state, PathBuf::from("web/build"));
+            assert_eq!(
+                get_json(app, "/api/v1/ui-config").await,
+                serde_json::json!({ "hmmEndpoint": expected })
+            );
+        }
     }
 
     #[tokio::test]
@@ -2129,7 +2196,7 @@ mod tests {
             .unwrap();
         for blank in ["", " "] {
             let app = router(
-                AppState::new(pool.clone(), Arc::from(blank)),
+                AppState::new(pool.clone(), Arc::from(blank), clock::system()),
                 PathBuf::from("web/build"),
             );
             for authorization in [None, Some("Bearer "), Some("Bearer  ")] {
@@ -2264,12 +2331,34 @@ mod tests {
     /// collide however they are parallelised; the suite stays green on machines
     /// without one.
     async fn live_app() -> Option<(Router, PgPool, TestDb)> {
+        live_app_at(clock::system()).await
+    }
+
+    async fn live_app_at(clock: SharedClock) -> Option<(Router, PgPool, TestDb)> {
         let db = TestDb::create().await?;
         let app = router(
-            AppState::new(db.pool.clone(), Arc::from("s3cret")),
+            AppState::new(db.pool.clone(), Arc::from("s3cret"), clock),
             PathBuf::from("web/build"),
         );
         Some((app, db.pool.clone(), db))
+    }
+
+    #[tokio::test]
+    async fn an_upload_without_a_capture_time_is_stamped_by_the_clock() {
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_767_225_600);
+        let Some((app, _pool, _db)) = live_app_at(Arc::new(clock::FakeClock::at(at))).await else {
+            return;
+        };
+        let upload = layout_write(
+            "POST",
+            "/api/v1/inventory",
+            Some("s3cret"),
+            r#"{"character":"Dorsk","server":"erudin","entries":[
+                {"location":"Primary","name":"Rusty Dagger","id":1,"count":1,"slots":0}]}"#,
+        );
+        let (status, accepted) = json_of(&app, upload).await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert_eq!(accepted["captured_at"], "2026-01-01T00:00:00Z");
     }
 
     struct TestDb {
