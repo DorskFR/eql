@@ -1,10 +1,22 @@
 mod app;
 mod bis;
+mod characters;
+mod devices;
+mod error;
+mod events;
+mod fights;
+mod harvest;
 mod icons;
+mod inventory;
 mod itemdump;
+mod items;
+mod layouts;
+mod page;
 mod scrape;
 mod skin;
 mod stats;
+#[cfg(test)]
+mod testing;
 mod upgrade;
 mod wiki;
 
