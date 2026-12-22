@@ -31,7 +31,7 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "@dorsk/hmm": "^0.12.0",
+    "@dorsk/hmm": "^0.13.0",
     "@dorsk/tsumikit": "^0.122.0",
     "@tanstack/svelte-query": "^6.4.9"
   }
