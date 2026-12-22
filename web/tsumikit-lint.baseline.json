@@ -1,25 +1,4 @@
 {
 	"version": 1,
-	"findings": {
-		"src/lib/ItemDetail.svelte": {
-			"no-raw-color": 7,
-			"no-raw-font": 1,
-			"spacing-scale": 9
-		},
-		"src/routes/+layout.svelte": {
-			"no-deprecated-token": 1,
-			"spacing-scale": 1
-		},
-		"src/routes/c/[server]/[name]/+page.svelte": {
-			"breakpoints": 1,
-			"no-raw-color": 35,
-			"no-raw-control": 1,
-			"no-raw-font": 1,
-			"spacing-scale": 31
-		},
-		"src/routes/i/[name]/+page.svelte": {
-			"no-raw-color": 6,
-			"no-raw-font": 1
-		}
-	}
+	"findings": {}
 }

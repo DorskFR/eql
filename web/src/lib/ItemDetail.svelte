@@ -182,8 +182,8 @@
 	.eq-head {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.3rem;
+		gap: var(--sp-2);
+		margin-bottom: var(--sp-1);
 	}
 
 	.eq-title {

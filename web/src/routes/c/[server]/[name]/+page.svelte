@@ -7,11 +7,11 @@
 		Button,
 		Card,
 		Cluster,
+		Disclosure,
 		CodeBlock,
 		DataTable,
 		EmptyState,
 		Heading,
-		Icon,
 		Metric,
 		Popover,
 		Progress,
@@ -1012,34 +1012,29 @@
 {/snippet}
 
 {#snippet fightCard(row: FightRow)}
-	{@const open = openFights.has(row.key)}
 	<Card padding="none">
-		<button
-			type="button"
-			class="fight-head"
-			aria-expanded={open}
-			onclick={() => toggleFight(row.key)}
-		>
-			<span class="fight-when">
-				<Timestamp value={row.at} mode="datetime" />
-				<span class="fight-zone">{row.zone ?? m.char_zone_unknown()}</span>
-			</span>
-			<span class="fight-foes">{enemyList(row.enemies)}</span>
-			<span class="fight-figures">
-				<span class="fight-fig"><b>{count(row.dmg_out)}</b> {m.char_fig_out()}</span>
-				<span class="fight-fig"><b>{count(row.dmg_in)}</b> {m.char_fig_in()}</span>
-				<span class="fight-fig"><b>{rate(row.dps)}</b> {m.char_fig_dps()}</span>
-				<span class="fight-fig"><b>{row.kills}</b> {m.char_fig_kills({ n: row.kills })}</span>
-				{#if row.deaths}
-					<span class="fight-fig fight-bad"><b>{row.deaths}</b> {m.char_fig_deaths({ n: row.deaths })}</span>
-				{/if}
-				<span class="fight-fig">{clock(row.span)}</span>
-			</span>
-			<Icon name={open ? "chevron-up" : "chevron-down"} />
-		</button>
-		{#if open}
-			<div class="fight-body">{@render fightDetail(row)}</div>
-		{/if}
+		<Disclosure lazy open={openFights.has(row.key)} onchange={() => toggleFight(row.key)}>
+			{#snippet header()}
+				<span class="fight-head">
+					<span class="fight-when">
+						<Timestamp value={row.at} mode="datetime" />
+						<span class="fight-zone">{row.zone ?? m.char_zone_unknown()}</span>
+					</span>
+					<span class="fight-foes">{enemyList(row.enemies)}</span>
+					<span class="fight-figures">
+						<span class="fight-fig"><b>{count(row.dmg_out)}</b> {m.char_fig_out()}</span>
+						<span class="fight-fig"><b>{count(row.dmg_in)}</b> {m.char_fig_in()}</span>
+						<span class="fight-fig"><b>{rate(row.dps)}</b> {m.char_fig_dps()}</span>
+						<span class="fight-fig"><b>{row.kills}</b> {m.char_fig_kills({ n: row.kills })}</span>
+						{#if row.deaths}
+							<span class="fight-fig fight-bad"><b>{row.deaths}</b> {m.char_fig_deaths({ n: row.deaths })}</span>
+						{/if}
+						<span class="fight-fig">{clock(row.span)}</span>
+					</span>
+				</span>
+			{/snippet}
+			{@render fightDetail(row)}
+		</Disclosure>
 	</Card>
 {/snippet}
 
@@ -1411,11 +1406,11 @@
 	.eq-sheet {
 		display: grid;
 		grid-template-columns: minmax(13rem, 16rem) 1fr;
-		gap: var(--sp-3, 0.75rem);
+		gap: var(--sp-3);
 		align-items: start;
 	}
 
-	@media (max-width: 44rem) {
+	@media (max-width: 40rem) {
 		.eq-sheet {
 			grid-template-columns: 1fr;
 		}
@@ -1424,7 +1419,7 @@
 	.eq-col {
 		display: flex;
 		flex-direction: column;
-		gap: var(--sp-3, 0.75rem);
+		gap: var(--sp-3);
 		min-width: 0;
 	}
 
@@ -1473,7 +1468,7 @@
 	.eq-vitals {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: var(--sp-0-5);
 		font-size: 0.85rem;
 	}
 
@@ -1500,18 +1495,18 @@
 
 	.eq-gearpart {
 		font-size: 0.7rem;
-		margin-right: 0.35rem;
+		margin-right: var(--sp-1);
 	}
 
 	.eq-grid {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: var(--sp-2);
 	}
 
 	.eq-grid-row {
 		display: flex;
-		gap: 0.4rem;
+		gap: var(--sp-2);
 		flex-wrap: wrap;
 	}
 
@@ -1579,14 +1574,14 @@
 		display: none;
 		position: absolute;
 		z-index: 30;
-		bottom: calc(100% + 4px);
+		bottom: calc(100% + var(--sp-1));
 		left: 50%;
 		transform: translateX(-50%);
 		min-width: 11rem;
 		max-width: 16rem;
 		flex-direction: column;
-		gap: 0.1rem;
-		padding: 0.5rem 0.6rem;
+		gap: var(--sp-0-5);
+		padding: var(--sp-2);
 		font-size: 0.72rem;
 		text-align: left;
 		color: var(--eq-text);
@@ -1604,7 +1599,7 @@
 	}
 
 	.eq-weight {
-		margin-top: 0.6rem;
+		margin-top: var(--sp-2);
 		display: flex;
 		justify-content: space-between;
 		font-size: 0.75rem;
@@ -1616,13 +1611,13 @@
 	.eq-bags {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-		gap: 0.6rem;
+		gap: var(--sp-2);
 	}
 
 	.eq-bag-grid {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: var(--sp-1);
 	}
 
 	.eq-baglink {
@@ -1647,20 +1642,20 @@
 	}
 
 	.eq-bis-note {
-		margin-bottom: 0.6rem;
+		margin-bottom: var(--sp-2);
 	}
 
 	.eq-bis-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: var(--sp-1);
 	}
 
 	.eq-bis-row {
 		display: flex;
-		gap: 0.5rem;
+		gap: var(--sp-2);
 		align-items: center;
-		padding: 0.25rem 0.3rem;
+		padding: var(--sp-1);
 		border: 1px solid transparent;
 		border-radius: 2px;
 		text-decoration: none;
@@ -1685,7 +1680,7 @@
 	.eq-bis-body {
 		display: flex;
 		flex-direction: column;
-		gap: 0.05rem;
+		gap: var(--sp-0-5);
 		min-width: 0;
 	}
 
@@ -1721,7 +1716,7 @@
 		font-size: 0.62rem;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
-		margin-left: 0.4rem;
+		margin-left: var(--sp-2);
 	}
 
 	.eq-bis-stats {
@@ -1734,7 +1729,7 @@
 	}
 
 	.eq-tabpanel {
-		padding-top: var(--sp-2, 0.5rem);
+		padding-top: var(--sp-2);
 	}
 
 	.fight-head {
@@ -1751,7 +1746,7 @@
 	.fight-when {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: var(--sp-0-5);
 		min-width: 0;
 	}
 

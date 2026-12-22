@@ -36,7 +36,7 @@
 
 <QueryClientProvider client={queryClient}>
 	<Container pad>
-		<Stack gap="var(--sp-5)">
+		<Stack gap="var(--sp-4)">
 			<Cluster justify="space-between" align="start">
 				<Cluster gap="var(--sp-4)">
 					<div class="brand">
@@ -70,7 +70,7 @@
 <style>
 	.brand {
 		display: grid;
-		gap: 2px;
+		gap: var(--sp-0-5);
 	}
 
 	.home {
