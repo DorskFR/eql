@@ -1,4 +1,5 @@
 use crate::config::{Config, LogReaderConfig};
+use crate::lock::{Lock, LockError};
 use crate::tools::{self, Runner};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -30,13 +31,54 @@ struct Asset {
     size: u64,
 }
 
+/// Who wants the install: the daemon runs nothing it cannot check, a person at
+/// the command line may.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Caller {
+    Daemon,
+    Person,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub release_url: String,
+    pub asset: String,
+    pub sha256: Option<String>,
+}
+
+impl Source {
+    pub fn new(settings: &LogReaderConfig) -> Result<Self, InstallError> {
+        Self::pinned_by(settings, tools::OWN_SHA256)
+    }
+
+    fn pinned_by(settings: &LogReaderConfig, own: Option<&str>) -> Result<Self, InstallError> {
+        let asked = settings.version();
+        let ours = settings.repo() == tools::DEFAULT_REPO
+            && (asked == tools::DEFAULT_VERSION || asked == tools::OWN_TAG);
+        let own = own.filter(|hash| ours && !hash.is_empty());
+        let version = if own.is_some() { tools::OWN_TAG } else { asked };
+        Ok(Self {
+            release_url: tools::release_api_url(settings.repo(), version),
+            asset: tools::asset_name(version).ok_or(InstallError::UnsupportedPlatform)?,
+            sha256: settings.sha256.as_deref().or(own).map(str::to_string),
+        })
+    }
+}
+
 pub async fn run(config: &Config, args: &[String]) -> Result<(), InstallError> {
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
         println!("usage: eqld [config.toml] install-tools [--force]");
         return Ok(());
     }
     let force = args.iter().any(|arg| arg == "--force");
-    match ensure(&config.tools.log_reader, force).await? {
+    let installed = ensure(
+        &config.tools.log_reader,
+        &config.state_path(),
+        Caller::Person,
+        force,
+    )
+    .await?;
+    match installed {
         Installed::Already(runner) => {
             println!("already installed: {}", runner.program().display())
         }
@@ -45,7 +87,18 @@ pub async fn run(config: &Config, args: &[String]) -> Result<(), InstallError> {
     Ok(())
 }
 
-pub async fn ensure(settings: &LogReaderConfig, force: bool) -> Result<Installed, InstallError> {
+pub async fn ensure(
+    settings: &LogReaderConfig,
+    state_path: &Path,
+    caller: Caller,
+    force: bool,
+) -> Result<Installed, InstallError> {
+    let lock_path = state_path.with_file_name("install.lock");
+    let _lock = Lock::acquire(&lock_path, false).map_err(|err| match err {
+        LockError::Held { path, .. } => InstallError::Busy(path),
+        other => InstallError::Lock(other),
+    })?;
+
     if !force {
         if let Some(runner) = Runner::discover(settings.exe.as_deref()) {
             tracing::info!(at = %runner.program().display(), "log reader already installed");
@@ -53,15 +106,38 @@ pub async fn ensure(settings: &LogReaderConfig, force: bool) -> Result<Installed
         }
     }
 
-    let version = settings.version().to_string();
-    let wanted = tools::asset_name(&version).ok_or(InstallError::UnsupportedPlatform)?;
+    let source = Source::new(settings)?;
+    if source.sha256.is_none() {
+        if caller == Caller::Daemon {
+            return Err(InstallError::NoHash);
+        }
+        tracing::warn!(
+            from = %source.release_url,
+            "no SHA-256 is known for this package: installing it unchecked"
+        );
+    }
+    fetch(&source, lock_path.parent().unwrap_or(Path::new("."))).await?;
+
+    match Runner::discover(settings.exe.as_deref()) {
+        Some(runner) => {
+            tracing::info!(at = %runner.program().display(), "log reader installed");
+            Ok(Installed::Fresh(runner))
+        }
+        None => Err(InstallError::NotFoundAfterInstall),
+    }
+}
+
+/// Downloads the package into a private directory under `state_dir`, checks it
+/// and runs its installer. The caller holds the install lock.
+pub async fn fetch(source: &Source, state_dir: &Path) -> Result<(), InstallError> {
     let client = reqwest::Client::builder()
         .user_agent("eqld")
         .timeout(std::time::Duration::from_secs(600))
         .build()
         .map_err(InstallError::Client)?;
 
-    let url = tools::release_api_url(settings.repo(), &version);
+    let url = source.release_url.clone();
+    let wanted = &source.asset;
     let response = client
         .get(&url)
         .send()
@@ -84,41 +160,86 @@ pub async fn ensure(settings: &LogReaderConfig, force: bool) -> Result<Installed
             source,
         })?;
 
-    let asset = pick_asset(&release.assets, &wanted).ok_or_else(|| InstallError::MissingAsset {
+    let asset = pick_asset(&release.assets, wanted).ok_or_else(|| InstallError::MissingAsset {
         wanted: wanted.clone(),
         tag: release.tag_name.clone(),
         available: release.assets.iter().map(|a| a.name.clone()).collect(),
     })?;
 
     tracing::info!(asset = %asset.name, bytes = asset.size, tag = %release.tag_name, "downloading log reader");
+    let download = |source| InstallError::Request {
+        url: asset.browser_download_url.clone(),
+        source,
+    };
     let bytes = client
         .get(&asset.browser_download_url)
         .send()
         .await
-        .map_err(|source| InstallError::Request {
-            url: asset.browser_download_url.clone(),
-            source,
-        })?
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(download)?
         .bytes()
         .await
-        .map_err(|source| InstallError::Request {
-            url: asset.browser_download_url.clone(),
-            source,
-        })?;
+        .map_err(download)?;
+    verify(&bytes, asset.size, source.sha256.as_deref())?;
 
-    let dir = std::env::temp_dir().join("eqld-tools");
-    std::fs::create_dir_all(&dir).map_err(InstallError::Io)?;
-    let path = dir.join(&asset.name);
+    let work = WorkDir::create(state_dir).map_err(InstallError::Io)?;
+    let path = work.0.join("package").with_extension(extension(wanted));
     std::fs::write(&path, &bytes).map_err(InstallError::Io)?;
+    install_asset(&path).await
+}
 
-    install_asset(&path).await?;
+fn extension(name: &str) -> &str {
+    name.rsplit_once('.').map_or("", |(_, extension)| extension)
+}
 
-    match Runner::discover(settings.exe.as_deref()) {
-        Some(runner) => {
-            tracing::info!(at = %runner.program().display(), "log reader installed");
-            Ok(Installed::Fresh(runner))
+fn verify(bytes: &[u8], size: u64, sha256: Option<&str>) -> Result<(), InstallError> {
+    let got = bytes.len() as u64;
+    if got != size {
+        return Err(InstallError::WrongSize { want: size, got });
+    }
+    let Some(want) = sha256.map(str::trim) else {
+        return Ok(());
+    };
+    let got = crate::daemon::bytes_hash(bytes);
+    if !got.eq_ignore_ascii_case(want) {
+        return Err(InstallError::WrongHash {
+            want: want.to_string(),
+            got,
+        });
+    }
+    Ok(())
+}
+
+struct WorkDir(PathBuf);
+
+impl WorkDir {
+    const PREFIX: &'static str = "install-";
+
+    fn create(state_dir: &Path) -> std::io::Result<Self> {
+        for entry in std::fs::read_dir(state_dir)?.flatten() {
+            let ours = entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(Self::PREFIX);
+            if ours && entry.file_type()?.is_dir() {
+                std::fs::remove_dir_all(entry.path())?;
+            }
         }
-        None => Err(InstallError::NotFoundAfterInstall(path)),
+        let path = state_dir.join(format!("{}{}", Self::PREFIX, std::process::id()));
+        #[allow(unused_mut)]
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder.create(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for WorkDir {
+    fn drop(&mut self) {
+        if let Err(err) = std::fs::remove_dir_all(&self.0) {
+            tracing::warn!(path = %self.0.display(), %err, "cannot remove the install directory");
+        }
     }
 }
 
@@ -155,7 +276,7 @@ async fn install_asset(path: &Path) -> Result<(), InstallError> {
         command.status().await
     } else {
         let dir = path.parent().unwrap_or(Path::new(".")).join("unpacked");
-        std::fs::create_dir_all(&dir).map_err(InstallError::Io)?;
+        std::fs::create_dir(&dir).map_err(InstallError::Io)?;
         let untar = tokio::process::Command::new("tar")
             .arg("-xzf")
             .arg(path)
@@ -225,8 +346,22 @@ pub enum InstallError {
     NoInstallScript,
     #[error("the installer exited with {0:?}")]
     Installer(Option<i32>),
-    #[error("the installer ran but nothing was found afterwards (downloaded {0})")]
-    NotFoundAfterInstall(PathBuf),
+    #[error("the installer ran but nothing was found afterwards")]
+    NotFoundAfterInstall,
+    #[error("another install is running ({0} is held)")]
+    Busy(PathBuf),
+    #[error("install lock: {0}")]
+    Lock(#[source] LockError),
+    #[error(
+        "no SHA-256 is known for the log reader, so it is not installed unattended: \
+         use a released eqld with the default repo and version, set \
+         [tools.log_reader] sha256, or run install-tools"
+    )]
+    NoHash,
+    #[error("the download has {got} bytes, the release says {want}; not installed")]
+    WrongSize { want: u64, got: u64 },
+    #[error("the download has SHA-256 {got}, expected {want}; not installed")]
+    WrongHash { want: String, got: String },
 }
 
 #[cfg(test)]
@@ -239,6 +374,56 @@ mod tests {
             browser_download_url: format!("https://example.com/{name}"),
             size: 1,
         }
+    }
+
+    fn settings(text: &str) -> LogReaderConfig {
+        toml::from_str(text).unwrap()
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn only_our_own_release_is_covered_by_the_built_in_hash() {
+        let own = Some("abc");
+        let ours = Source::pinned_by(&settings(""), own).unwrap();
+        assert_eq!(ours.sha256.as_deref(), own);
+        assert!(ours.release_url.ends_with(tools::OWN_TAG));
+
+        let tagged = format!("version = \"{}\"", tools::OWN_TAG);
+        assert_eq!(Source::pinned_by(&settings(&tagged), own).unwrap(), ours);
+
+        for other in ["repo = \"someone/else\"", "version = \"v0.1.0\""] {
+            let source = Source::pinned_by(&settings(other), own).unwrap();
+            assert_eq!(source.sha256, None, "{other}");
+            let pinned = Source::pinned_by(&settings(&format!("{other}\nsha256 = \"def\"")), own);
+            assert_eq!(pinned.unwrap().sha256.as_deref(), Some("def"), "{other}");
+        }
+
+        let local = Source::pinned_by(&settings(""), None).unwrap();
+        assert_eq!(local.sha256, None);
+        assert!(
+            local.release_url.ends_with("/latest"),
+            "a local build's tag may not exist"
+        );
+    }
+
+    #[test]
+    fn a_package_must_match_its_size_and_hash() {
+        let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(verify(b"abc", 3, Some(hash)).is_ok());
+        assert!(verify(b"abc", 3, Some(&hash.to_uppercase())).is_ok());
+        assert!(verify(b"abc", 3, None).is_ok());
+        assert!(matches!(
+            verify(b"abc", 4, Some(hash)),
+            Err(InstallError::WrongSize { want: 4, got: 3 })
+        ));
+        assert!(matches!(
+            verify(b"abd", 3, Some(hash)),
+            Err(InstallError::WrongHash { .. })
+        ));
+        assert!(matches!(
+            verify(b"abc", 3, Some("")),
+            Err(InstallError::WrongHash { .. })
+        ));
     }
 
     #[test]

@@ -54,7 +54,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        include:
+          - os: windows-latest
+            package: EQL-Log-Reader-Setup.exe
+            variable: EQL_READER_SHA256_WINDOWS
+          - os: ubuntu-latest
+            package: eql-log-reader-*-linux.tar.gz
+            variable: EQL_READER_SHA256_LINUX
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -96,7 +102,29 @@ jobs:
           gh release create "$TAG" --generate-notes || true
           gh release upload "$TAG" "$BUILT"/* --clobber
 
+      - name: Record the package's hash for the daemon build
+        env:
+          BUILT: ${{ runner.temp }}/eql-log-reader/Output
+          PACKAGE: ${{ matrix.package }}
+          VARIABLE: ${{ matrix.variable }}
+        run: |
+          cd "$BUILT"
+          files=($PACKAGE)
+          test "${#files[@]}" -eq 1
+          hash=$(sha256sum < "${files[0]}" | cut -d' ' -f1)
+          test "${#hash}" -eq 64
+          echo "$VARIABLE=$hash" | tee "$GITHUB_WORKSPACE/reader-hash.env"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader-hash-${{ runner.os }}
+          path: reader-hash.env
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
   daemon:
+    needs: log-reader
     permissions:
       contents: write
     strategy:
@@ -125,6 +153,15 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reader-hash-*
+          path: reader-hashes
+
+      - name: Take the log reader's hashes
+        shell: bash
+        run: cat reader-hashes/*/reader-hash.env >> "$GITHUB_ENV"
+
       - name: Build
         if: matrix.target == ''
         run: cargo build --release -p eqld
@@ -136,6 +173,16 @@ jobs:
         run: |
           cargo install cross --locked --version 0.2.5
           cross build --release -p eqld --target "$TARGET"
+
+      - name: Check that the binary knows its log reader's hash
+        if: runner.os != 'macOS'
+        shell: bash
+        env:
+          BINARY: ${{ matrix.binary }}
+          HASH: ${{ runner.os == 'Windows' && env.EQL_READER_SHA256_WINDOWS || env.EQL_READER_SHA256_LINUX }}
+        run: |
+          test "${#HASH}" -eq 64
+          grep -aqF "$HASH" "$BINARY"
 
       - name: Upload binary to release
         shell: bash

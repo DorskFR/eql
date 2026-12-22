@@ -5,8 +5,21 @@ use std::time::{Duration, Instant};
 
 /// Our releases carry the patched build (see `vendor/eql-log-reader`).
 pub const DEFAULT_REPO: &str = "DorskFR/eql";
-/// A sentinel, not a tag: our tags are eqld's, so there is nothing to pin.
+/// A sentinel, not a tag: the newest release of the repo.
 pub const DEFAULT_VERSION: &str = "latest";
+
+/// The tag this eqld was released under, with the log reader beside it.
+pub const OWN_TAG: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+
+/// SHA-256 of the log reader in our own release, known only to a build made by
+/// the release workflow.
+pub const OWN_SHA256: Option<&str> = if cfg!(windows) {
+    option_env!("EQL_READER_SHA256_WINDOWS")
+} else if cfg!(target_os = "linux") {
+    option_env!("EQL_READER_SHA256_LINUX")
+} else {
+    None
+};
 
 pub const ATLAS_STEM: &str = "eql_atlas";
 
