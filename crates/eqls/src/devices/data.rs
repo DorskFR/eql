@@ -18,26 +18,32 @@ pub struct DeviceLogAccepted {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DeviceSummary {
     pub device: String,
     pub sessions: i64,
     pub lines: i64,
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub last_at: OffsetDateTime,
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct SessionSummary {
     pub session: String,
     pub lines: i64,
     pub dropped: i64,
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub started_at: OffsetDateTime,
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub last_at: OffsetDateTime,
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct SessionLog {
     pub device: String,
     pub session: String,

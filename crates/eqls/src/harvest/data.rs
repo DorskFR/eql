@@ -10,11 +10,14 @@ pub struct HarvestAccepted {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct HarvestView {
     pub character: String,
     pub server: String,
     pub kind: String,
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub captured_at: OffsetDateTime,
+    #[cfg_attr(test, ts(type = "unknown"))]
     pub doc: serde_json::Value,
 }

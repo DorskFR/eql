@@ -38,10 +38,13 @@ pub struct FightsAccepted {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct FightView {
     pub id: i64,
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub started_at: OffsetDateTime,
     pub start_wall: f64,
+    #[cfg_attr(test, ts(type = "unknown"))]
     pub fight: serde_json::Value,
 }

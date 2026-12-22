@@ -23,5 +23,7 @@ tracing-subscriber = { workspace = true }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
+eql-core = { path = "../eql-core", features = ["ts"] }
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
+ts-rs = { workspace = true }

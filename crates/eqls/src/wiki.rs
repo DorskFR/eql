@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ItemEffect {
     pub kind: String,
     pub name: String,
@@ -17,6 +18,7 @@ pub struct ItemEffect {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ItemStats {
     pub name: String,
     pub icon: Option<i64>,

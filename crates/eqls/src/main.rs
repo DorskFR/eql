@@ -1,4 +1,6 @@
 mod app;
+#[cfg(test)]
+mod bindings;
 mod bis;
 mod characters;
 mod devices;
