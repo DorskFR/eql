@@ -289,7 +289,8 @@ of each one. Run it once per machine: the client's art never changes, so a
 sheet already accepted is skipped on later runs unless `--force` is given. A
 sheet the server refuses outright is parked (rerun with `--force` once the
 cause is fixed); a transport or 5xx failure is logged and retried by the next
-run, and neither stops the other sheets. This is a one-shot — the daemon loop
+run, and neither stops the other sheets. What was accepted is kept in
+`icons.json`, beside `state.json`. This is a one-shot — the daemon loop
 never touches icons.
 
 ## What eqld touches
