@@ -9,3 +9,6 @@ fi
 if [ -n "$web" ]; then
 	cd "$root/web" && echo "$web" | xargs npx biome lint --no-errors-on-unmatched
 fi
+if git diff --cached --name-only --diff-filter=ACMRD -- 'web/' | grep -qE '^web/(src/.*\.(svelte|css)$|tsumikit-lint\.|package(-lock)?\.json$)'; then
+	cd "$root/web" && npm run --silent lint:design
+fi

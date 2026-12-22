@@ -1,7 +1,7 @@
 {
   "name": "eql-web",
   "private": true,
-  "version": "0.26.1",
+  "version": "0.26.2",
   "license": "MIT",
   "type": "module",
   "imports": {
@@ -13,7 +13,8 @@
     "preview": "vite preview --host",
     "prepare": "npm run paraglide && svelte-kit sync || echo ''",
     "check": "npm run paraglide && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "biome lint .",
+    "lint": "biome lint . && npm run --silent lint:design",
+    "lint:design": "tsumikit-lint --baseline tsumikit-lint.baseline.json src",
     "test": "npm run paraglide && vitest run",
     "paraglide": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --output-structure message-modules"
   },
@@ -31,7 +32,7 @@
   },
   "dependencies": {
     "@dorsk/hmm": "^0.12.0",
-    "@dorsk/tsumikit": "^0.101.0",
+    "@dorsk/tsumikit": "^0.122.0",
     "@tanstack/svelte-query": "^6.4.9"
   }
 }
