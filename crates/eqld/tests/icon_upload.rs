@@ -5,10 +5,14 @@ use axum::{
     routing::put,
     Json, Router,
 };
-use eqld::{config::Config, icons, state::LastStatus};
+use eqld::{
+    config::Config,
+    icons,
+    state::{FileState, Icons, LastStatus},
+};
 use serde_json::json;
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     net::SocketAddr,
     sync::{Arc, Mutex},
 };
@@ -112,8 +116,8 @@ fn harness(dir: &TempDir, addr: SocketAddr, sheets: u32) -> Config {
     .unwrap()
 }
 
-fn state_of(dir: &TempDir) -> eqld::State {
-    eqld::State::load(&dir.path().join("state.json")).unwrap()
+fn icons_of(dir: &TempDir) -> BTreeMap<String, FileState> {
+    Icons::load(&dir.path().join("state.json")).unwrap().0
 }
 
 #[tokio::test]
@@ -141,9 +145,9 @@ async fn uploads_every_sheet_verbatim_with_the_machine_token() {
         assert_eq!(captured.body, sheet_bytes(sheet));
     }
 
-    let state = state_of(&dir);
-    assert_eq!(state.icons.len(), 3);
-    let entry = &state.icons["dragitem2.dds"];
+    let icons = icons_of(&dir);
+    assert_eq!(icons.len(), 3);
+    let entry = &icons["dragitem2.dds"];
     assert_eq!(entry.last_status, LastStatus::Uploaded);
     assert_eq!(entry.uploaded_hash.as_ref(), Some(&entry.hash));
     assert!(entry.uploaded_at.is_some());
@@ -180,7 +184,7 @@ async fn a_failing_sheet_is_not_fatal_and_retries_on_the_next_run() {
     );
     assert_eq!(recorder.sheets(), vec![1, 2, 3]);
     assert!(matches!(
-        state_of(&dir).icons["dragitem2.dds"].last_status,
+        icons_of(&dir)["dragitem2.dds"].last_status,
         LastStatus::Failed { .. }
     ));
 
@@ -192,7 +196,7 @@ async fn a_failing_sheet_is_not_fatal_and_retries_on_the_next_run() {
         "only the failed sheet is sent again"
     );
     assert_eq!(
-        state_of(&dir).icons["dragitem2.dds"].last_status,
+        icons_of(&dir)["dragitem2.dds"].last_status,
         LastStatus::Uploaded
     );
 }
@@ -207,7 +211,7 @@ async fn a_bad_token_parks_the_sheet_until_it_is_forced() {
 
     assert!(icons::run(&config, &[]).await.is_err());
     assert_eq!(
-        state_of(&dir).icons["dragitem1.dds"].last_status,
+        icons_of(&dir)["dragitem1.dds"].last_status,
         LastStatus::Rejected { status: 401 }
     );
 
@@ -260,12 +264,31 @@ async fn a_dead_server_leaves_every_sheet_dirty() {
 
     let error = icons::run(&config, &[]).await.unwrap_err();
     assert_eq!(error.to_string(), "2 of 2 sheets did not upload");
-    let state = state_of(&dir);
+    let icons = icons_of(&dir);
     for name in ["dragitem1.dds", "dragitem2.dds"] {
-        assert!(matches!(
-            state.icons[name].last_status,
-            LastStatus::Failed { .. }
-        ));
-        assert!(state.icons[name].uploaded_hash.is_none());
+        assert!(matches!(icons[name].last_status, LastStatus::Failed { .. }));
+        assert!(icons[name].uploaded_hash.is_none());
     }
+}
+
+#[tokio::test]
+async fn a_daemon_running_beside_the_upload_keeps_both_records() {
+    let recorder = Recorder::default();
+    let addr = spawn_server(recorder.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let config = harness(&dir, addr, 2);
+    let state_path = dir.path().join("state.json");
+    let mut daemon = eqld::State::default();
+    daemon.logs.insert(
+        "eqlog_Dorsk_erudin.txt".into(),
+        eqld::state::LogState { offset: 10 },
+    );
+    daemon.save(&state_path).unwrap();
+
+    icons::run(&config, &[]).await.unwrap();
+    assert_eq!(eqld::State::load(&state_path).unwrap(), daemon);
+
+    daemon.save(&state_path).unwrap();
+    icons::run(&config, &[]).await.unwrap();
+    assert_eq!(recorder.sheets(), vec![1, 2], "nothing is sent twice");
 }

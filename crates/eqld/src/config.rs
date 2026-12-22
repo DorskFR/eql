@@ -155,6 +155,8 @@ pub struct LogReaderConfig {
     pub exe: Option<PathBuf>,
     pub repo: Option<String>,
     pub version: Option<String>,
+    /// SHA-256 of the package to install, for a `repo` or `version` other than ours.
+    pub sha256: Option<String>,
     /// Unlike the social and the skin, the installer writes only into its own
     /// directory and never the game root, so it does not wait for the client.
     #[serde(default = "default_auto_install")]
@@ -214,6 +216,7 @@ impl Default for LogReaderConfig {
             exe: None,
             repo: None,
             version: None,
+            sha256: None,
             auto_install: default_auto_install(),
             replay_secs: default_replay_secs(),
             replay_timeout_secs: default_replay_timeout_secs(),

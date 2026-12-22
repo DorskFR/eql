@@ -33,6 +33,14 @@ a machine that is offline does not fill the console. `auto_install = false`
 turns it off and goes back to warning once and doing nothing; `install-tools`,
 with or without `--force`, is unchanged either way.
 
+A package runs only when its size and SHA-256 match. The release workflow builds
+the reader first and puts its hash into the eqld of the same release. With
+another `repo` or `version`, set `[tools.log_reader] sha256`. Without a hash
+(also in an eqld you built yourself) the daemon does not install anything;
+`install-tools` does, with a warning. The download is unpacked in a private
+directory beside `state.json` and removed afterwards, and `install.lock` there
+keeps two installs apart.
+
 ## Lifetime stats without a window on screen
 
 An overlay listed in `hidden` runs with no window. For `dps` that means eqld

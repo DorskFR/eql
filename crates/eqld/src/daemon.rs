@@ -511,7 +511,14 @@ impl Daemon {
             version = settings.version(),
             "the log reader is missing; downloading and installing it"
         );
-        match crate::install::ensure(&settings, false).await {
+        match crate::install::ensure(
+            &settings,
+            &self.state_path,
+            crate::install::Caller::Daemon,
+            false,
+        )
+        .await
+        {
             Ok(installed) => {
                 self.install_note.clear();
                 self.next_install = None;
@@ -1077,6 +1084,12 @@ impl Daemon {
             .as_ref()
             .map(crate::overlays::Supervisor::names)
             .unwrap_or_default()
+    }
+
+    pub fn running_overlays(&self) -> usize {
+        self.overlays
+            .as_ref()
+            .map_or(0, crate::overlays::Supervisor::running)
     }
 
     pub fn hidden_overlays(&self) -> Vec<&'static str> {

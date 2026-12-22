@@ -1196,10 +1196,18 @@ fn peel_decoration(name: &str) -> Option<(String, Option<u32>)> {
     None
 }
 
+/// A real name carries at most an upgrade, a `*` and a disambiguation.
+const MAX_PEELS: usize = 4;
+const MAX_ITEM_KEY_BYTES: usize = 200;
+
 fn name_candidates(name: &str) -> Vec<(String, Option<u32>)> {
     let mut candidates = vec![(name.to_lowercase(), None)];
-    while let Some((base, level)) = peel_decoration(&candidates.last().unwrap().0) {
-        let level = level.or(candidates.last().unwrap().1);
+    for _ in 0..MAX_PEELS {
+        let (last, tier) = candidates.last().unwrap();
+        let Some((base, level)) = peel_decoration(last) else {
+            break;
+        };
+        let level = level.or(*tier);
         candidates.push((base, level));
     }
     candidates
@@ -1440,6 +1448,9 @@ async fn get_item(
     State(state): State<AppState>,
     Path(key): Path<String>,
 ) -> Result<Json<ItemRecord>, AppError> {
+    if key.len() > MAX_ITEM_KEY_BYTES {
+        return Err(AppError::NotFound);
+    }
     let numeric: Option<i64> = key.parse().ok();
     let row = sqlx::query(
         "select id, game_id, name, stats, scraped_at from items \
@@ -3481,6 +3492,24 @@ mod tests {
     }
 
     #[test]
+    fn name_candidates_are_bounded_however_long_the_decoration() {
+        for decoration in ["*", " +1", " (x)"] {
+            let name = format!("a{}", decoration.repeat(10_000));
+            assert_eq!(name_candidates(&name).len(), MAX_PEELS + 1, "{decoration}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_overlong_item_key_is_not_found_before_the_database() {
+        let key = format!("a{}", "*".repeat(MAX_ITEM_KEY_BYTES));
+        let request = Request::builder()
+            .uri(format!("/api/v1/items/{key}"))
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(status_of(request).await, StatusCode::NOT_FOUND);
+    }
+
+    #[test]
     fn resolve_item_matches_starred_and_parenthesised_names() {
         let mut items = HashMap::new();
         items.insert("backpack".to_string(), item_named(1, "Backpack"));
@@ -3938,6 +3967,15 @@ mod tests {
         );
         assert_eq!(
             status_of(put_sheet(0, Some("s3cret"), crate::icons::dxt5_sheet(&[]))).await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+        assert_eq!(
+            status_of(put_sheet(
+                1,
+                Some("s3cret"),
+                crate::icons::bgra_header(0x8000_0000, 0x8000_0000)
+            ))
+            .await,
             StatusCode::UNPROCESSABLE_ENTITY
         );
     }

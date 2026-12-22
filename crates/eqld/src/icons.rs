@@ -1,7 +1,7 @@
 use crate::{
     config::Config,
     daemon::{bytes_hash, decide, unix_secs, Decision},
-    state::{FileState, LastStatus, State},
+    state::{FileState, Icons, LastStatus},
 };
 use serde::Deserialize;
 use std::{
@@ -81,7 +81,7 @@ pub async fn run(config: &Config, args: &[String]) -> Result<(), IconError> {
         .build()
         .map_err(IconError::Client)?;
     let state_path = config.state_path();
-    let mut state = State::load(&state_path)?;
+    let mut icons = Icons::load(&state_path)?;
 
     tracing::info!(dir = %dir.display(), sheets = sheets.len(), force, "uploading icon sheets");
     let mut report = UploadReport::default();
@@ -106,16 +106,16 @@ pub async fn run(config: &Config, args: &[String]) -> Result<(), IconError> {
 
         let len = bytes.len() as u64;
         let hash = bytes_hash(&bytes);
-        if !force && decide(state.icons.get(&file_name), &hash) != Decision::Upload {
+        if !force && decide(icons.0.get(&file_name), &hash) != Decision::Upload {
             report.skipped += 1;
             continue;
         }
 
         let last_status = match upload(&client, config, *sheet, bytes).await {
-            Ok(Outcome::Accepted { icons }) => {
+            Ok(Outcome::Accepted { icons: cropped }) => {
                 report.uploaded += 1;
-                report.icons += icons;
-                tracing::debug!(sheet, icons, "uploaded icon sheet");
+                report.icons += cropped;
+                tracing::debug!(sheet, icons = cropped, "uploaded icon sheet");
                 LastStatus::Uploaded
             }
             Ok(Outcome::ServerError { status }) => {
@@ -144,7 +144,7 @@ pub async fn run(config: &Config, args: &[String]) -> Result<(), IconError> {
         };
 
         let uploaded = matches!(last_status, LastStatus::Uploaded);
-        state.icons.insert(
+        icons.0.insert(
             file_name,
             FileState {
                 mtime,
@@ -157,7 +157,7 @@ pub async fn run(config: &Config, args: &[String]) -> Result<(), IconError> {
         );
     }
 
-    state.save(&state_path)?;
+    icons.save(&state_path)?;
     tracing::info!(
         uploaded = report.uploaded,
         skipped = report.skipped,

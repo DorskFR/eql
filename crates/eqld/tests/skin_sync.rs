@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+mod support;
+
 use axum::{
     extract::{Query, State},
     http::StatusCode,
@@ -202,14 +205,7 @@ async fn the_positions_wait_for_the_game_to_close() {
     let addr = spawn_server(server.clone()).await;
     let root = tempfile::tempdir().unwrap();
     let process = "eqg-skin.exe";
-    let fake = root.path().join(process);
-    std::fs::copy("/bin/sleep", &fake).unwrap();
-    let mut game = tokio::process::Command::new(&fake)
-        .arg("30")
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let mut game = support::fake_game(root.path(), process);
 
     let mut daemon = Daemon::new(config(
         root.path(),
@@ -229,8 +225,7 @@ async fn the_positions_wait_for_the_game_to_close() {
         "positions are the client's while it is running"
     );
 
-    game.kill().await.unwrap();
-    game.wait().await.unwrap();
+    game.quit();
     assert_eq!(daemon.tick().await.skins, 1, "the ini lands once it exits");
     assert!(
         root.path().join("UI_Dorsk_erudin_LO1.ini").exists(),

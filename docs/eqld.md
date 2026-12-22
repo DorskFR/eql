@@ -36,8 +36,9 @@ Keys under `[tools.log_reader]`:
 | `enabled` | `false` | Ship the JSON the reader writes, and (in `atlas = "replay"`) run `eql_atlas --replay` each tick. |
 | `exe` | discovered | Path to `eql_atlas`; the other tools are found next to it. |
 | `repo` | `DorskFR/eql` | GitHub repo the reader is fetched from. Set it to `blastlaster/eql-log-reader` for stock upstream. |
-| `version` | `latest` | Release of `repo` to fetch; a tag, or `latest` for its newest release. |
-| `auto_install` | `true` | Fetch and install the reader when it is wanted and missing, instead of only warning. |
+| `version` | eqld's own release | Release of `repo` to fetch: a tag, or `latest`. With the default `repo`, `latest` means the release this eqld came from, whose package hash is built into it. |
+| `sha256` | built in | SHA-256 of the package. Set it with another `repo` or `version`; a package that does not match is not run. |
+| `auto_install` | `true` | Fetch and install the reader when it is wanted and missing, instead of only warning. Needs a known hash, see `sha256`. |
 | `replay_secs` | `120` | Seconds between replays (min 10). |
 | `replay_timeout_secs` | `600` | Kill a replay that outlives this (min 10). |
 | `overlays` | `[]` | Overlays to supervise: `dps`, `session_report`, `friend`, `atlas`. |
@@ -73,7 +74,7 @@ listed and still healthy is left alone rather than restarted.
 
 | Hot | Restart required |
 |---|---|
-| everything under `[tools.log_reader]`: `enabled`, `exe`, `repo`, `version`, `auto_install`, `replay_secs`, `replay_timeout_secs`, `overlays`, `hidden`, `atlas` | `game.root` |
+| everything under `[tools.log_reader]`: `enabled`, `exe`, `repo`, `version`, `sha256`, `auto_install`, `replay_secs`, `replay_timeout_secs`, `overlays`, `hidden`, `atlas` | `game.root` |
 | everything under `[harvest]`: `enabled`, `dir` | `game.poll_secs` |
 | everything under `[socials]`: `enabled`, `bar`, `page` | |
 | everything under `[skin]` | |
@@ -288,7 +289,8 @@ of each one. Run it once per machine: the client's art never changes, so a
 sheet already accepted is skipped on later runs unless `--force` is given. A
 sheet the server refuses outright is parked (rerun with `--force` once the
 cause is fixed); a transport or 5xx failure is logged and retried by the next
-run, and neither stops the other sheets. This is a one-shot — the daemon loop
+run, and neither stops the other sheets. What was accepted is kept in
+`icons.json`, beside `state.json`. This is a one-shot — the daemon loop
 never touches icons.
 
 ## What eqld touches

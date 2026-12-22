@@ -581,8 +581,11 @@ impl ProcessWatch {
     /// The daemon also runs beside a Wine prefix, where the client still
     /// reports itself as `eqgame.exe`.
     pub fn is_running(&mut self, name: &str) -> bool {
-        self.system
-            .refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+        self.system.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::All,
+            true,
+            sysinfo::ProcessRefreshKind::nothing(),
+        );
         self.system
             .processes()
             .values()
