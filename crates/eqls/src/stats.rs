@@ -50,6 +50,7 @@ const CLASS_MOD: [(&str, [i64; 7]); 16] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct BaseAttributes {
     #[serde(rename = "str")]
     pub strength: i64,
@@ -123,6 +124,7 @@ const WIS_CASTERS: [&str; 5] = ["CLR", "DRU", "SHM", "PAL", "RNG"];
 const INT_CASTERS: [&str; 6] = ["NEC", "WIZ", "MAG", "ENC", "SHD", "BST"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct VitalsEstimate {
     pub hp: i64,
     pub mana: Option<i64>,
@@ -171,6 +173,7 @@ pub fn is_equipped_location(location: &str) -> bool {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct WeaponSummary {
     pub name: String,
     pub item_type: Option<String>,
@@ -180,6 +183,7 @@ pub struct WeaponSummary {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ItemClasses {
     pub location: String,
     pub name: String,
@@ -187,6 +191,7 @@ pub struct ItemClasses {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct GearStats {
     pub ac: i64,
     pub hp: i64,

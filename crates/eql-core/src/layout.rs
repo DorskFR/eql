@@ -23,6 +23,7 @@ impl Rect {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(transparent)]
 pub struct Layout(pub BTreeMap<String, (i32, i32, i32, i32)>);
 
@@ -179,6 +180,7 @@ mod tests {
 /// `hidden` and `bare` name ini sections, not layout windows, so they also
 /// reach panels the skin never positions.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(default)]
 pub struct Style {
     pub font_shift: i32,
