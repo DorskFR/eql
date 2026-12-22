@@ -1086,6 +1086,12 @@ impl Daemon {
             .unwrap_or_default()
     }
 
+    pub fn running_overlays(&self) -> usize {
+        self.overlays
+            .as_ref()
+            .map_or(0, crate::overlays::Supervisor::running)
+    }
+
     pub fn hidden_overlays(&self) -> Vec<&'static str> {
         self.overlays
             .as_ref()

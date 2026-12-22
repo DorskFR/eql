@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+mod support;
+
 use eqld::{config::Config, daemon::Daemon};
 use std::path::Path;
 
@@ -60,21 +63,12 @@ async fn nothing_is_written_when_the_client_cannot_be_found_in_the_process_list(
 async fn nothing_is_written_while_the_game_is_running() {
     let root = game_root();
     let ini = root.path().join("Dorsk_erudin_LO1.ini");
-    let fake = root.path().join(PROCESS);
-    std::fs::copy("/bin/sleep", &fake).unwrap();
-
-    let mut game = tokio::process::Command::new(&fake)
-        .arg("30")
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let mut game = support::fake_game(root.path(), PROCESS);
 
     let mut daemon = Daemon::new(config(root.path(), true)).unwrap();
     assert_eq!(daemon.tick().await.socials, 0);
     assert_eq!(std::fs::read(&ini).unwrap(), REAL);
 
-    game.kill().await.unwrap();
-    game.wait().await.unwrap();
+    game.quit();
     assert_eq!(daemon.tick().await.socials, 1, "and applied once it exits");
 }
