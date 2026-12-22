@@ -116,7 +116,8 @@ pub async fn ensure(
             "no SHA-256 is known for this package: installing it unchecked"
         );
     }
-    fetch(&source, lock_path.parent().unwrap_or(Path::new("."))).await?;
+    let state_dir = lock_path.parent().filter(|dir| *dir != Path::new(""));
+    fetch(&source, state_dir.unwrap_or(Path::new("."))).await?;
 
     match Runner::discover(settings.exe.as_deref()) {
         Some(runner) => {
@@ -182,7 +183,8 @@ pub async fn fetch(source: &Source, state_dir: &Path) -> Result<(), InstallError
         .map_err(download)?;
     verify(&bytes, asset.size, source.sha256.as_deref())?;
 
-    let work = WorkDir::create(state_dir).map_err(InstallError::Io)?;
+    let state_dir = std::path::absolute(state_dir).map_err(InstallError::Io)?;
+    let work = WorkDir::create(&state_dir).map_err(InstallError::Io)?;
     let path = work.0.join("package").with_extension(extension(wanted));
     std::fs::write(&path, &bytes).map_err(InstallError::Io)?;
     install_asset(&path).await

@@ -89,6 +89,21 @@ async fn a_checked_package_is_installed_from_a_private_directory_that_is_removed
     assert!(is_empty(&rig.state()));
 }
 
+/// The installer runs from its own directory, where a relative path to it
+/// would lead nowhere.
+#[tokio::test]
+async fn a_relative_state_directory_works() {
+    let rig = Rig::new();
+    let source = rig
+        .source(rig.package.len(), Some(bytes_hash(&rig.package)))
+        .await;
+    let state = tempfile::tempdir_in(".").unwrap();
+    let relative = Path::new(state.path().file_name().unwrap());
+    fetch(&source, relative).await.unwrap();
+    assert!(rig.ran().is_some());
+    assert!(is_empty(relative));
+}
+
 #[tokio::test]
 async fn a_package_that_is_not_the_released_one_is_never_run() {
     let rig = Rig::new();
