@@ -1,0 +1,62 @@
+/* The game's own window look. It is a skin, not a theme: the same in light and dark. */
+.eq-skin {
+	--eq-font: Georgia, 'Times New Roman', serif;
+	--eq-gold: #96825a;
+	--eq-gold-bright: #c9b37a;
+	--eq-text: #d8cfae;
+	--eq-faint: #8a8470;
+	--eq-dim: #6f6a5a;
+	--eq-etched: #55524a;
+	--eq-green: #4ade4a;
+	--eq-blue: #7db4f0;
+	--eq-red: #e05252;
+	--eq-ink: #0c0c0e;
+	--eq-text-shadow: #000;
+	--eq-rule: rgba(150, 130, 90, 0.35);
+	--eq-hover: rgba(150, 130, 90, 0.08);
+	--eq-owned: rgba(74, 222, 74, 0.06);
+	--eq-glow-top: radial-gradient(ellipse 80% 50% at 20% 10%, rgba(90, 90, 100, 0.25), transparent 60%);
+	--eq-glow-bottom: radial-gradient(ellipse 60% 40% at 80% 80%, rgba(70, 70, 85, 0.2), transparent 60%);
+	--eq-glow-middle: radial-gradient(ellipse 40% 30% at 60% 30%, rgba(110, 110, 120, 0.12), transparent 70%);
+	--eq-stone: repeating-linear-gradient(
+		115deg,
+		#232326 0px,
+		#1c1c1f 3px,
+		#232327 7px,
+		#18181b 11px,
+		#212124 16px
+	);
+	--eq-frame: #3a3a3e;
+	--eq-frame-top: #55555a;
+	--eq-frame-left: #4a4a4f;
+	--eq-window-shadow: inset 0 0 0 1px var(--eq-ink), 0 4px 18px rgba(0, 0, 0, 0.6);
+	--eq-panel: linear-gradient(160deg, #1d1d20, #151517 70%);
+	--eq-panel-edge: #060607;
+	--eq-panel-bevel-bottom: #48484d;
+	--eq-panel-bevel-right: #3c3c41;
+	--eq-panel-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(120, 110, 80, 0.12);
+	--eq-slot: linear-gradient(150deg, #212124, #101012 80%);
+	--eq-slot-edge: #050506;
+	--eq-slot-bevel-bottom: #4c4c52;
+	--eq-slot-bevel-right: #3e3e44;
+	--eq-slot-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+	--eq-inspect: #131315;
+	--eq-inspect-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+
+.eq-window {
+	color: var(--eq-text);
+	/* tsumikit-lint-ignore no-raw-font -- the game's own typeface, not the theme's */
+	font-family: var(--eq-font);
+	background: var(--eq-glow-top), var(--eq-glow-bottom), var(--eq-stone);
+	border: 2px solid var(--eq-frame);
+	border-top-color: var(--eq-frame-top);
+	border-left-color: var(--eq-frame-left);
+	border-radius: 4px;
+	outline: 1px solid var(--eq-ink);
+	box-shadow: var(--eq-window-shadow);
+	padding: var(--sp-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-3);
+}

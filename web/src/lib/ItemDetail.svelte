@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Timestamp } from '@dorsk/tsumikit';
+	import '#lib/eq-skin.css';
 	import type { ItemStats } from '#lib/api.ts';
 	import { ATTRIBUTES, iconUrl, itemPath, flags, ratio, RESISTS, wikiUrl } from '#lib/items.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -40,16 +41,16 @@
 </script>
 
 {#if item.isPending}
-	<div class="eq-panel eq-faint">{m.item_loading()}</div>
+	<div class="eq-skin eq-panel eq-faint">{m.item_loading()}</div>
 {:else if item.isError || !stats}
-	<div class="eq-panel">
+	<div class="eq-skin eq-panel">
 		<div class="eq-title">{decodeURIComponent(key)}</div>
 		<div class="eq-faint">
 			{m.item_not_found()}
 		</div>
 	</div>
 {:else}
-	<div class="eq-panel">
+	<div class="eq-skin eq-panel">
 		<div class="eq-head">
 			{#if icon && brokenIcon !== icon}
 				<img
@@ -165,18 +166,16 @@
 
 <style>
 	.eq-panel {
-		--eq-gold: #96825a;
-		--eq-gold-bright: #c9b37a;
-		--eq-text: #d8cfae;
 		color: var(--eq-text);
-		font-family: Georgia, 'Times New Roman', serif;
-		background: #131315;
+		/* tsumikit-lint-ignore no-raw-font -- the game's own typeface, not the theme's */
+		font-family: var(--eq-font);
+		background: var(--eq-inspect);
 		border: 1px solid var(--eq-gold);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
-		padding: 0.7rem 0.85rem;
+		box-shadow: var(--eq-inspect-shadow);
+		padding: var(--sp-3) var(--sp-3);
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: var(--sp-1);
 		font-size: 0.85rem;
 	}
 
@@ -190,7 +189,7 @@
 	.eq-title {
 		color: var(--eq-gold-bright);
 		font-size: 1.05rem;
-		text-shadow: 0 1px 2px #000;
+		text-shadow: 0 1px 2px var(--eq-text-shadow);
 	}
 
 	.eq-icon {
@@ -212,24 +211,24 @@
 	}
 
 	.eq-faint {
-		color: #8a8470;
+		color: var(--eq-faint);
 		font-size: 0.75rem;
 	}
 
 	.eq-foot {
-		margin-top: 0.5rem;
-		padding-top: 0.4rem;
-		border-top: 1px solid rgba(150, 130, 90, 0.35);
+		margin-top: var(--sp-2);
+		padding-top: var(--sp-2);
+		border-top: 1px solid var(--eq-rule);
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 0.3rem 0.5rem;
-		color: #8a8470;
+		gap: var(--sp-1) var(--sp-2);
+		color: var(--eq-faint);
 		font-size: 0.72rem;
 	}
 
 	.eq-wikilink {
-		color: #8a8470;
+		color: var(--eq-faint);
 		text-decoration: none;
 	}
 

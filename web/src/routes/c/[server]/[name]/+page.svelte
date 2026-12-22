@@ -47,6 +47,7 @@
 		type FightRow,
 		projectFights
 	} from '#lib/fights.ts';
+	import '#lib/eq-skin.css';
 	import ItemDetail from '#lib/ItemDetail.svelte';
 	import { bags, filled, groupEntries, paperdoll } from '#lib/inventory.ts';
 	import {
@@ -438,7 +439,7 @@
 			onAction={() => inventory.refetch()}
 		/>
 	{:else}
-		<div class="eq-window">
+		<div class="eq-skin eq-window eq-sheet-window">
 			<div class="eq-sheet">
 				<aside class="eq-col">
 					<div class="eq-panel eq-identity">
@@ -1400,43 +1401,11 @@
 	.eq {
 		display: flex;
 		flex-direction: column;
-		gap: var(--sp-4, 1rem);
+		gap: var(--sp-4);
 	}
 
-	.eq-window {
-		border-radius: 4px;
-		--eq-gold: #96825a;
-		--eq-gold-bright: #c9b37a;
-		--eq-text: #d8cfae;
-		--eq-green: #4ade4a;
-		--eq-blue: #7db4f0;
-		--eq-red: #e05252;
-		--eq-panel: #1a1a1d;
-		color: var(--eq-text);
-		font-family: Georgia, 'Times New Roman', serif;
-		background:
-			radial-gradient(ellipse 80% 50% at 20% 10%, rgba(90, 90, 100, 0.25), transparent 60%),
-			radial-gradient(ellipse 60% 40% at 80% 80%, rgba(70, 70, 85, 0.2), transparent 60%),
-			radial-gradient(ellipse 40% 30% at 60% 30%, rgba(110, 110, 120, 0.12), transparent 70%),
-			repeating-linear-gradient(
-				115deg,
-				#232326 0px,
-				#1c1c1f 3px,
-				#232327 7px,
-				#18181b 11px,
-				#212124 16px
-			);
-		border: 2px solid #3a3a3e;
-		border-top-color: #55555a;
-		border-left-color: #4a4a4f;
-		outline: 1px solid #0c0c0e;
-		box-shadow:
-			inset 0 0 0 1px #0c0c0e,
-			0 4px 18px rgba(0, 0, 0, 0.6);
-		padding: var(--sp-3, 0.75rem);
-		display: flex;
-		flex-direction: column;
-		gap: var(--sp-3, 0.75rem);
+	.eq-sheet-window {
+		background: var(--eq-glow-top), var(--eq-glow-bottom), var(--eq-glow-middle), var(--eq-stone);
 	}
 
 	.eq-sheet {
@@ -1460,15 +1429,13 @@
 	}
 
 	.eq-panel {
-		background: linear-gradient(160deg, #1d1d20, #151517 70%);
-		border: 1px solid #060607;
-		border-bottom-color: #48484d;
-		border-right-color: #3c3c41;
-		box-shadow:
-			inset 0 1px 4px rgba(0, 0, 0, 0.7),
-			inset 0 0 0 1px rgba(120, 110, 80, 0.12);
+		background: var(--eq-panel);
+		border: 1px solid var(--eq-panel-edge);
+		border-bottom-color: var(--eq-panel-bevel-bottom);
+		border-right-color: var(--eq-panel-bevel-right);
+		box-shadow: var(--eq-panel-shadow);
 		border-radius: 2px;
-		padding: 0.6rem 0.7rem;
+		padding: var(--sp-2) var(--sp-3);
 	}
 
 	.eq-panel-title {
@@ -1476,19 +1443,19 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--eq-gold-bright);
-		border-bottom: 1px solid rgba(150, 130, 90, 0.35);
-		padding-bottom: 0.3rem;
-		margin-bottom: 0.5rem;
+		border-bottom: 1px solid var(--eq-rule);
+		padding-bottom: var(--sp-1);
+		margin-bottom: var(--sp-2);
 		display: flex;
 		justify-content: space-between;
-		gap: 0.5rem;
+		gap: var(--sp-2);
 		flex-wrap: wrap;
 	}
 
 	.eq-identity .eq-name {
 		font-size: 1.3rem;
 		color: var(--eq-gold-bright);
-		text-shadow: 0 1px 2px #000;
+		text-shadow: 0 1px 2px var(--eq-text-shadow);
 	}
 
 	.eq-sub {
@@ -1497,7 +1464,7 @@
 	}
 
 	.eq-faint {
-		color: #8a8470;
+		color: var(--eq-faint);
 		font-size: 0.72rem;
 		text-transform: none;
 		letter-spacing: normal;
@@ -1528,7 +1495,7 @@
 		color: var(--eq-text);
 	}
 	.eq-dim {
-		color: #6f6a5a;
+		color: var(--eq-dim);
 	}
 
 	.eq-gearpart {
@@ -1557,18 +1524,18 @@
 		align-items: center;
 		justify-content: center;
 		text-align: center;
-		padding: 0.25rem;
-		background: linear-gradient(150deg, #212124, #101012 80%);
-		border: 2px solid #050506;
-		border-bottom-color: #4c4c52;
-		border-right-color: #3e3e44;
-		box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+		padding: var(--sp-1);
+		background: var(--eq-slot);
+		border: 2px solid var(--eq-slot-edge);
+		border-bottom-color: var(--eq-slot-bevel-bottom);
+		border-right-color: var(--eq-slot-bevel-right);
+		box-shadow: var(--eq-slot-shadow);
 		border-radius: 2px;
 		text-decoration: none;
 	}
 
 	.eq-slot-label {
-		color: #55524a;
+		color: var(--eq-etched);
 		font-size: 0.5rem;
 		letter-spacing: 0.04em;
 		overflow-wrap: anywhere;
@@ -1601,11 +1568,11 @@
 
 	.eq-upgrade {
 		position: absolute;
-		top: 2px;
-		right: 3px;
+		top: var(--sp-0-5);
+		right: var(--sp-0-5);
 		color: var(--eq-gold-bright);
 		font-size: 0.62rem;
-		text-shadow: 0 1px 1px #000;
+		text-shadow: 0 1px 1px var(--eq-text-shadow);
 	}
 
 	.eq-tooltip {
@@ -1623,9 +1590,9 @@
 		font-size: 0.72rem;
 		text-align: left;
 		color: var(--eq-text);
-		background: #131315;
+		background: var(--eq-inspect);
 		border: 1px solid var(--eq-gold);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+		box-shadow: var(--eq-inspect-shadow);
 	}
 
 	.eq-tooltip b {
@@ -1642,8 +1609,8 @@
 		justify-content: space-between;
 		font-size: 0.75rem;
 		letter-spacing: 0.08em;
-		border-top: 1px solid rgba(150, 130, 90, 0.35);
-		padding-top: 0.4rem;
+		border-top: 1px solid var(--eq-rule);
+		padding-top: var(--sp-2);
 	}
 
 	.eq-bags {
@@ -1670,7 +1637,7 @@
 
 	.eq-weaponlink,
 	.eq-droplink {
-		color: var(--accent, #c9b37a);
+		color: var(--accent);
 		cursor: pointer;
 	}
 
@@ -1702,11 +1669,11 @@
 
 	.eq-bis-row:hover {
 		border-color: var(--eq-gold-bright);
-		background: rgba(150, 130, 90, 0.08);
+		background: var(--eq-hover);
 	}
 
 	.eq-bis-owned {
-		background: rgba(74, 222, 74, 0.06);
+		background: var(--eq-owned);
 	}
 
 	.eq-bis-icon {
@@ -1738,10 +1705,10 @@
 	}
 
 	.eq-bis-wiki {
-		color: #8a8470;
+		color: var(--eq-faint);
 		font-size: 0.65rem;
 		text-decoration: none;
-		margin-left: 0.45rem;
+		margin-left: var(--sp-2);
 	}
 
 	.eq-bis-wiki:hover {
@@ -1762,7 +1729,7 @@
 	}
 
 	.eq-empty {
-		color: #8a8470;
+		color: var(--eq-faint);
 		font-size: 0.85rem;
 	}
 
@@ -1775,19 +1742,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--sp-2, 0.5rem) var(--sp-3, 0.75rem);
-		padding: var(--sp-3, 0.75rem);
-		background: none;
-		border: 0;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.fight-head:hover,
-	.fight-head:focus-visible {
-		background: var(--surface-2, rgba(255, 255, 255, 0.04));
+		gap: var(--sp-2) var(--sp-3);
+		font-size: var(--fs-base);
+		font-weight: var(--fw-normal);
+		white-space: normal;
 	}
 
 	.fight-when {
@@ -1799,14 +1757,14 @@
 
 	.fight-zone {
 		font-size: 0.75rem;
-		color: var(--text-muted, #8a8470);
+		color: var(--text-muted);
 	}
 
 	.fight-foes {
 		flex: 1 1 12rem;
 		min-width: 0;
 		font-size: 0.8rem;
-		color: var(--text-muted, #8a8470);
+		color: var(--text-muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -1815,9 +1773,9 @@
 	.fight-figures {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem 0.75rem;
+		gap: var(--sp-1) var(--sp-3);
 		font-size: 0.8rem;
-		color: var(--text-muted, #8a8470);
+		color: var(--text-muted);
 	}
 
 	.fight-fig b {
@@ -1826,10 +1784,6 @@
 	}
 
 	.fight-bad b {
-		color: var(--danger, #e05252);
-	}
-
-	.fight-body {
-		padding: 0 var(--sp-3, 0.75rem) var(--sp-3, 0.75rem);
+		color: var(--danger);
 	}
 </style>
