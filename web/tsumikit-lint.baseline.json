@@ -17,15 +17,9 @@
 			"no-raw-font": 1,
 			"spacing-scale": 31
 		},
-		"src/routes/devices/+page.svelte": {
-			"no-unknown-token": 2
-		},
 		"src/routes/i/[name]/+page.svelte": {
 			"no-raw-color": 6,
 			"no-raw-font": 1
-		},
-		"src/routes/layouts/[name]/+page.svelte": {
-			"no-unknown-token": 3
 		}
 	}
 }

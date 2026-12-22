@@ -145,8 +145,8 @@
 		overflow: auto;
 		margin: 0;
 		padding: var(--sp-2);
-		background: var(--bg-sunken);
-		border-radius: var(--radius-2);
+		background: var(--bg);
+		border-radius: var(--r-md);
 		font-family: var(--font-mono);
 		font-size: 0.8rem;
 		line-height: 1.5;

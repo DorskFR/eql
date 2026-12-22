@@ -22,8 +22,6 @@
 	const name = $derived(page.params.name ?? '');
 	const query = useLayout(() => name);
 
-	const CANVAS_W = 960;
-
 	let style = $state<LayoutStyle>({});
 	let section = $state('');
 	let layout = $state<Record<string, Rect>>({});
@@ -49,8 +47,6 @@
 		selected ??= Object.keys(data.layout)[0] ?? null;
 	});
 
-	const scale = $derived(CANVAS_W / screenW);
-	const canvasH = $derived(Math.round(screenH * scale));
 	const windows = $derived(Object.entries(layout).sort(([a], [b]) => a.localeCompare(b)));
 	const hidden = $derived(style.hidden ?? []);
 	const bare = $derived(style.bare ?? []);
@@ -75,22 +71,37 @@
 		section = '';
 	}
 
-	let drag = $state<{ name: string; mode: 'move' | 'resize'; x: number; y: number; from: Rect } | null>(
-		null
-	);
+	type Drag = {
+		name: string;
+		mode: 'move' | 'resize';
+		x: number;
+		y: number;
+		from: Rect;
+		scale: number;
+	};
+	let canvas = $state<SVGSVGElement>();
+	let drag = $state<Drag | null>(null);
 
 	function begin(event: PointerEvent, window: string, mode: 'move' | 'resize') {
 		event.preventDefault();
 		event.stopPropagation();
+		if (!canvas) return;
 		selected = window;
-		drag = { name: window, mode, x: event.clientX, y: event.clientY, from: [...layout[window]] };
+		drag = {
+			name: window,
+			mode,
+			x: event.clientX,
+			y: event.clientY,
+			from: [...layout[window]],
+			scale: canvas.getBoundingClientRect().width / screenW
+		};
 		(event.currentTarget as Element).setPointerCapture(event.pointerId);
 	}
 
 	function move(event: PointerEvent) {
 		if (!drag) return;
-		const dx = snap((event.clientX - drag.x) / scale);
-		const dy = snap((event.clientY - drag.y) / scale);
+		const dx = snap((event.clientX - drag.x) / drag.scale);
+		const dy = snap((event.clientY - drag.y) / drag.scale);
 		const [x, y, w, h] = drag.from;
 		const next: Rect =
 			drag.mode === 'move' ? [x + dx, y + dy, w, h] : [x, y, w + dx, h + dy];
@@ -214,12 +225,11 @@
 		</Card>
 
 		<Cluster gap="var(--sp-4)" align="flex-start">
-			<Card padding="none">
+			<Card padding="none" style="flex: 1 1 24rem; min-width: 0">
 				<!-- The one raw-markup surface: a drag/resize canvas has no tsumikit equivalent. -->
 				<svg
+					bind:this={canvas}
 					class="canvas"
-					width={CANVAS_W}
-					height={canvasH}
 					viewBox="0 0 {screenW} {screenH}"
 					aria-label={m.designer_canvas_label()}
 				>
@@ -393,9 +403,11 @@
 <style>
 	.canvas {
 		display: block;
+		width: 100%;
+		height: auto;
 		touch-action: none;
-		background: var(--bg-sunken);
-		border-radius: var(--radius-2);
+		background: var(--bg);
+		border-radius: var(--r-md);
 	}
 
 	.screen {
@@ -420,7 +432,7 @@
 		opacity: 0.5;
 	}
 	.label {
-		fill: var(--fg);
+		fill: var(--text);
 		font-size: 40px;
 		pointer-events: none;
 		user-select: none;
