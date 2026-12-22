@@ -137,7 +137,7 @@ pub fn parse(sql: &str) -> Result<(Vec<DumpIcon>, usize), DumpError> {
             };
             let name = unquote(fields[name_at]);
             let key = name_key(&name);
-            if key.is_empty() || icons::locate(icon).is_none() {
+            if key.is_empty() || icons::sheet::locate(icon).is_none() {
                 continue;
             }
             let found = DumpIcon {
