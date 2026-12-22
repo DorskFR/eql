@@ -3969,6 +3969,15 @@ mod tests {
             status_of(put_sheet(0, Some("s3cret"), crate::icons::dxt5_sheet(&[]))).await,
             StatusCode::UNPROCESSABLE_ENTITY
         );
+        assert_eq!(
+            status_of(put_sheet(
+                1,
+                Some("s3cret"),
+                crate::icons::bgra_header(0x8000_0000, 0x8000_0000)
+            ))
+            .await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
     }
 
     #[tokio::test]

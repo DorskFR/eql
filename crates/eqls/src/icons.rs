@@ -6,6 +6,9 @@ const GRID: u32 = 6;
 const CELL: u32 = 40;
 const PER_SHEET: i32 = (GRID * GRID) as i32;
 
+/// The client's sheets are 256x256.
+const MAX_SIDE: u32 = 4096;
+
 const PF_FOURCC: u32 = 0x4;
 const PF_RGB: u32 = 0x40;
 
@@ -56,6 +59,9 @@ fn unpack_rgba(dds: &[u8]) -> Option<RgbaImage> {
     let (height, width) = (word(12)?, word(16)?);
     let pf_flags = word(80)?;
     if pf_flags & PF_FOURCC != 0 || pf_flags & PF_RGB == 0 || word(88)? != 32 {
+        return None;
+    }
+    if !(1..=MAX_SIDE).contains(&width) || !(1..=MAX_SIDE).contains(&height) {
         return None;
     }
     let masks = [word(92)?, word(96)?, word(100)?, word(104)?];
@@ -139,6 +145,16 @@ pub(crate) fn bgra_sheet(blank: &[(u32, u32)]) -> Vec<u8> {
             }
         }
     }
+    dds
+}
+
+/// A plain 32-bit sheet that is all header, claiming any size.
+#[cfg(test)]
+pub(crate) fn bgra_header(width: u32, height: u32) -> Vec<u8> {
+    let mut dds = bgra_sheet(&[]);
+    dds.truncate(128);
+    dds[12..16].copy_from_slice(&height.to_le_bytes());
+    dds[16..20].copy_from_slice(&width.to_le_bytes());
     dds
 }
 
@@ -279,6 +295,25 @@ mod tests {
                 cell.get_pixel(20, 20).0,
                 [200, (col as u8 + 1) * 20, (row as u8 + 1) * 20, 255],
                 "icon {icon}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_header_claiming_an_impossible_size_is_refused() {
+        for (width, height) in [
+            (0x8000_0000, 0x8000_0000),
+            (0, 256),
+            (256, 0),
+            (MAX_SIDE + 1, 256),
+            (u32::MAX, 1),
+        ] {
+            assert!(
+                matches!(
+                    split_sheet(1, &bgra_header(width, height)),
+                    Err(IconError::Decode(_))
+                ),
+                "{width}x{height}"
             );
         }
     }
