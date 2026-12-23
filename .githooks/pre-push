@@ -1,9 +1,2 @@
 #!/bin/sh
-set -e
-root=$(git rev-parse --show-toplevel)
-cd "$root"
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cd "$root/web"
-npm run check
-npm test
+exec $(command -v gate-once && echo --pushed --) .githooks/gate

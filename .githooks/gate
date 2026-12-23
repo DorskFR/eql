@@ -1,0 +1,10 @@
+#!/bin/sh
+# By hand: `gate-once -- .githooks/gate`, then the push skips it.
+set -e
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cd "$root/web"
+npm run check
+npm test
