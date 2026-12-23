@@ -1,6 +1,6 @@
 import type { Rect } from './api';
 
-export const GRID = 10;
+export const SNAP_STEP = 10;
 
 /** Mirrors `eql_core::layout::Rect::overlaps` — strict, touching edges are fine. */
 export function overlaps(a: Rect, b: Rect): boolean {
@@ -35,11 +35,11 @@ export function validate(
 	return problems;
 }
 
-export const snap = (value: number) => Math.round(value / GRID) * GRID;
+export const snap = (value: number) => Math.round(value / SNAP_STEP) * SNAP_STEP;
 
 export function clamp(rect: Rect, width: number, height: number): Rect {
-	const w = Math.max(GRID, Math.min(rect[2], width));
-	const h = Math.max(GRID, Math.min(rect[3], height));
+	const w = Math.max(SNAP_STEP, Math.min(rect[2], width));
+	const h = Math.max(SNAP_STEP, Math.min(rect[3], height));
 	return [
 		Math.max(0, Math.min(rect[0], width - w)),
 		Math.max(0, Math.min(rect[1], height - h)),
@@ -47,16 +47,3 @@ export function clamp(rect: Rect, width: number, height: number): Rect {
 		h
 	];
 }
-
-const TOKEN_KEY = 'eql.machine-token';
-
-/** Stopgap until eqls grows real user auth: the machine token is pasted once
- *  and kept in localStorage so writes from the editor can be authorised. */
-export const tokenStore = {
-	load: () => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem(TOKEN_KEY) ?? '')),
-	save: (token: string) => {
-		if (typeof localStorage === 'undefined') return;
-		if (token) localStorage.setItem(TOKEN_KEY, token);
-		else localStorage.removeItem(TOKEN_KEY);
-	}
-};

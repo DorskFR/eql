@@ -1,14 +1,13 @@
 use crate::{
-    characters, devices,
-    error::AppError,
-    events, fights, harvest,
+    access::{require_machine_token, require_machine_token_or_device, DeviceAccess},
+    characters, devices, events, fights, harvest,
     icons::{self, cache::IconCache},
     inventory, items, layouts,
 };
 use axum::{
-    extract::{Request, State},
-    http::{header, StatusCode},
-    middleware::{from_fn_with_state, Next},
+    extract::State,
+    http::{header, HeaderMap, StatusCode},
+    middleware::from_fn_with_state,
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -27,6 +26,7 @@ pub struct AppState {
     pub pool: PgPool,
     pub machine_token: Arc<str>,
     pub hmm_endpoint: Option<Arc<str>>,
+    pub device_access: Option<Arc<DeviceAccess>>,
     clock: SharedClock,
     pub icons: Arc<RwLock<IconCache>>,
 }
@@ -49,6 +49,7 @@ impl AppState {
             pool,
             machine_token,
             hmm_endpoint: None,
+            device_access: None,
             clock,
             icons: Arc::default(),
         }
@@ -65,6 +66,11 @@ impl AppState {
             .map(Arc::from);
         self
     }
+
+    pub fn with_device_access(mut self, access: Option<DeviceAccess>) -> Self {
+        self.device_access = access.map(Arc::new);
+        self
+    }
 }
 
 pub fn router(state: AppState, web_dist: PathBuf) -> Router {
@@ -74,9 +80,16 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
         .merge(harvest::router::machine())
         .merge(fights::router::machine())
         .merge(icons::router::machine())
-        .merge(layouts::router::machine())
         .merge(devices::router::machine())
         .layer(from_fn_with_state(state.clone(), require_machine_token));
+
+    let page = Router::new()
+        .merge(layouts::router::page())
+        .merge(devices::router::page())
+        .layer(from_fn_with_state(
+            state.clone(),
+            require_machine_token_or_device,
+        ));
 
     let api = Router::new()
         .route("/api/v1/version", get(version))
@@ -89,7 +102,8 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
         .merge(icons::router::public())
         .merge(items::router::public())
         .merge(layouts::router::public())
-        .merge(machine);
+        .merge(machine)
+        .merge(page);
 
     let index = web_dist.join("index.html");
     let web = ServeDir::new(web_dist).fallback(ServeFile::new(index));
@@ -111,8 +125,13 @@ async fn version() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }))
 }
 
-async fn ui_config(State(state): State<AppState>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({ "hmmEndpoint": state.hmm_endpoint.as_deref() }))
+async fn ui_config(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
+    let access = state.device_access.as_deref();
+    let config = serde_json::json!({
+        "hmmEndpoint": state.hmm_endpoint.as_deref(),
+        "tokenFreeOrigin": access.and_then(|access| access.token_free_origin(&headers)),
+    });
+    ([(header::CACHE_CONTROL, "no-store")], Json(config))
 }
 
 async fn readyz(State(state): State<AppState>) -> Response {
@@ -123,39 +142,6 @@ async fn readyz(State(state): State<AppState>) -> Response {
             (StatusCode::SERVICE_UNAVAILABLE, "database unavailable").into_response()
         }
     }
-}
-
-async fn require_machine_token(
-    State(state): State<AppState>,
-    request: Request,
-    next: Next,
-) -> Result<Response, AppError> {
-    let presented = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .unwrap_or_default();
-    if presented.is_empty()
-        || state.machine_token.trim().is_empty()
-        || !constant_time_eq(presented.as_bytes(), state.machine_token.as_bytes())
-    {
-        return Err(AppError::Unauthorized);
-    }
-    Ok(next.run(request).await)
-}
-
-/// Compares in time independent of *where* the first difference falls; the
-/// length of the presented token is still observable.
-fn constant_time_eq(presented: &[u8], expected: &[u8]) -> bool {
-    if presented.len() != expected.len() {
-        return false;
-    }
-    presented
-        .iter()
-        .zip(expected)
-        .fold(0u8, |acc, (a, b)| acc | (a ^ b))
-        == 0
 }
 
 #[cfg(test)]
@@ -197,7 +183,7 @@ mod tests {
     async fn ui_config_hides_hmm_unless_configured() {
         assert_eq!(
             get_json(test_app(), "/api/v1/ui-config").await,
-            serde_json::json!({ "hmmEndpoint": null })
+            serde_json::json!({ "hmmEndpoint": null, "tokenFreeOrigin": null })
         );
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
@@ -214,7 +200,7 @@ mod tests {
             let app = router(state, PathBuf::from("web/build"));
             assert_eq!(
                 get_json(app, "/api/v1/ui-config").await,
-                serde_json::json!({ "hmmEndpoint": expected })
+                serde_json::json!({ "hmmEndpoint": expected, "tokenFreeOrigin": null })
             );
         }
     }
@@ -274,13 +260,5 @@ mod tests {
     #[tokio::test]
     async fn the_router_accepts_every_route_pattern() {
         let _ = test_app();
-    }
-
-    #[test]
-    fn constant_time_eq_matches_only_identical_tokens() {
-        assert!(constant_time_eq(b"s3cret", b"s3cret"));
-        assert!(!constant_time_eq(b"s3crea", b"s3cret"));
-        assert!(!constant_time_eq(b"", b"s3cret"));
-        assert!(!constant_time_eq(b"s3cret-longer", b"s3cret"));
     }
 }

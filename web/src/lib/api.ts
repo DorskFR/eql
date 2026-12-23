@@ -86,7 +86,7 @@ async function authed<T>(
 	const response = await fetch(path, {
 		method,
 		headers: {
-			authorization: `Bearer ${token}`,
+			...(token ? { authorization: `Bearer ${token}` } : {}),
 			...(body === undefined ? {} : { 'content-type': 'application/json' })
 		},
 		body: body === undefined ? undefined : JSON.stringify(body)

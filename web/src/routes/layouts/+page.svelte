@@ -17,8 +17,9 @@
 		Timestamp,
 		type Column
 	} from '@dorsk/tsumikit';
+	import { machineToken } from '#lib/access.svelte.ts';
 	import { endpoints, type LayoutSummary } from '#lib/api.ts';
-	import { tokenStore } from '#lib/layout.ts';
+	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayouts } from '#lib/queries.ts';
 
@@ -26,7 +27,6 @@
 
 	let creating = $state(false);
 	let newName = $state('dorskui');
-	let token = $state(tokenStore.load());
 	let busy = $state(false);
 	let error = $state('');
 
@@ -41,8 +41,8 @@
 		error = '';
 		busy = true;
 		try {
-			tokenStore.save(token);
-			await endpoints.cloneDefault(token, newName.trim());
+			machineToken.remember();
+			await endpoints.cloneDefault(machineToken.value, newName.trim());
 			creating = false;
 			await goto(`/layouts/${encodeURIComponent(newName.trim())}`);
 		} catch (cause) {
@@ -114,14 +114,7 @@
 				<Field label={m.layouts_name_label()} for="new-layout-name">
 					<Input id="new-layout-name" bind:value={newName} mono />
 				</Field>
-				<Field
-					label={m.common_machine_token()}
-					for="new-layout-token"
-					hint={m.layouts_token_hint()}
-					error={error || undefined}
-				>
-					<Input id="new-layout-token" type="password" bind:value={token} mono />
-				</Field>
+				<TokenField id="new-layout-token" hint={m.layouts_token_hint()} {error} />
 			</Stack>
 		{/snippet}
 		{#snippet footer()}
@@ -129,7 +122,7 @@
 				<Button variant="ghost" onclick={() => (creating = false)}>{m.layouts_cancel()}</Button>
 				<Button
 					variant="primary"
-					disabled={busy || !newName.trim() || !token}
+					disabled={busy || !newName.trim() || !machineToken.ready}
 					onclick={cloneDefault}
 				>
 					{busy ? m.layouts_creating() : m.layouts_create()}

@@ -5,6 +5,7 @@
 	import { Hmm } from '@dorsk/hmm';
 	import { Cluster, Container, Link, Stack, THEME_PREPAINT, ThemePicker } from '@dorsk/tsumikit';
 	import { m } from '#lib/paraglide/messages.js';
+	import { uiConfig } from '#lib/ui-config.svelte.ts';
 
 	let { children } = $props();
 
@@ -17,15 +18,10 @@
 	});
 
 	let serverVersion = $state('');
-	let hmmEndpoint = $state<string | null>(null);
 	$effect(() => {
 		fetch('/api/v1/version')
 			.then((r) => r.json())
 			.then((v: { version: string }) => (serverVersion = v.version))
-			.catch(() => {});
-		fetch('/api/v1/ui-config')
-			.then((r) => r.json())
-			.then((c: { hmmEndpoint: string | null }) => (hmmEndpoint = c.hmmEndpoint))
 			.catch(() => {});
 	});
 </script>
@@ -58,10 +54,10 @@
 		</Stack>
 	</Container>
 </QueryClientProvider>
-{#if hmmEndpoint}
+{#if uiConfig.hmmEndpoint}
 	<Hmm
 		projectKey="eql"
-		endpoint={hmmEndpoint}
+		endpoint={uiConfig.hmmEndpoint}
 		launcher={{ form: 'edge', side: 'right', align: 'center' }}
 		context={() => ({ route: page.url.pathname, serverVersion, uiVersion })}
 	/>

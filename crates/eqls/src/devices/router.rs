@@ -11,8 +11,11 @@ use axum::{
 };
 
 pub fn machine() -> Router<AppState> {
+    Router::new().route("/api/v1/device-logs", post(upload))
+}
+
+pub fn page() -> Router<AppState> {
     Router::new()
-        .route("/api/v1/device-logs", post(upload))
         .route("/api/v1/devices", get(list))
         .route("/api/v1/devices/{device}/sessions", get(sessions))
         .route("/api/v1/devices/{device}/sessions/{session}", get(session))

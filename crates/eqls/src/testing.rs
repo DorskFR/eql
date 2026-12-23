@@ -26,15 +26,16 @@ use std::{
 use time::OffsetDateTime;
 use tower::ServiceExt;
 
-pub fn test_app() -> Router {
+pub fn test_state() -> AppState {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .acquire_timeout(std::time::Duration::from_millis(250))
         .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
         .unwrap();
-    router(
-        AppState::new(pool, Arc::from("s3cret"), clock::system()),
-        PathBuf::from("web/build"),
-    )
+    AppState::new(pool, Arc::from("s3cret"), clock::system())
+}
+
+pub fn test_app() -> Router {
+    router(test_state(), PathBuf::from("web/build"))
 }
 
 pub async fn status_of(request: Request<Body>) -> StatusCode {

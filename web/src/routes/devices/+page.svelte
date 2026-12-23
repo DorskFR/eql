@@ -12,11 +12,11 @@
 		Stack,
 		Text
 	} from '@dorsk/tsumikit';
+	import { machineToken } from '#lib/access.svelte.ts';
 	import { endpoints, type DeviceSummary, type SessionLog, type SessionSummary } from '#lib/api.ts';
-	import { tokenStore } from '#lib/layout.ts';
+	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
-	let token = $state(tokenStore.load());
 	let devices = $state<DeviceSummary[]>([]);
 	let sessions = $state<SessionSummary[]>([]);
 	let log = $state<SessionLog | null>(null);
@@ -38,21 +38,21 @@
 	}
 
 	async function load() {
-		tokenStore.save(token);
+		machineToken.remember();
 		sessions = [];
 		log = null;
 		device = '';
-		devices = (await run(() => endpoints.devices(token))) ?? [];
+		devices = (await run(() => endpoints.devices(machineToken.value))) ?? [];
 	}
 
 	async function openDevice(name: string) {
 		device = name;
 		log = null;
-		sessions = (await run(() => endpoints.deviceSessions(token, name))) ?? [];
+		sessions = (await run(() => endpoints.deviceSessions(machineToken.value, name))) ?? [];
 	}
 
 	async function openSession(session: string) {
-		log = (await run(() => endpoints.deviceSession(token, device, session))) ?? null;
+		log = (await run(() => endpoints.deviceSession(machineToken.value, device, session))) ?? null;
 	}
 
 	const when = (iso: string) => new Date(iso).toLocaleString();
@@ -66,10 +66,8 @@
 
 	<Card>
 		<Cluster gap="var(--sp-2)" align="flex-end">
-			<Field label={m.common_machine_token()} for="devices-token" hint={m.devices_token_hint()}>
-				<Input id="devices-token" type="password" bind:value={token} mono size="sm" />
-			</Field>
-			<Button variant="primary" disabled={!token || busy} onclick={load}>
+			<TokenField id="devices-token" hint={m.devices_token_hint()} size="sm" />
+			<Button variant="primary" disabled={!machineToken.ready || busy} onclick={load}>
 				{busy ? m.devices_loading() : m.devices_load()}
 			</Button>
 		</Cluster>

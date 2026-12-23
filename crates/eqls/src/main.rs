@@ -1,3 +1,4 @@
+mod access;
 mod app;
 #[cfg(test)]
 mod bindings;
@@ -22,6 +23,7 @@ mod testing;
 mod upgrade;
 mod wiki;
 
+use access::DeviceAccess;
 use app::AppState;
 use sqlx::postgres::PgPoolOptions;
 use std::{io::IsTerminal, path::PathBuf, time::Duration};
@@ -78,7 +80,13 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::spawn(migrate_forever(pool.clone()));
 
+    let device_access =
+        DeviceAccess::from_env(|name| std::env::var(name).ok()).map_err(|err| err.to_string())?;
+    if let Some(access) = &device_access {
+        tracing::info!(%access, "devices may use the page without the token");
+    }
     let state = AppState::new(pool, machine_token, eql_core::clock::system())
+        .with_device_access(device_access)
         .with_hmm_endpoint(std::env::var("EQLS_HMM_ENDPOINT").ok());
     let listener = tokio::net::TcpListener::bind(&listen_addr).await?;
     tracing::info!(addr = %listen_addr, web_dist = %web_dist.display(), "eqls listening");

@@ -9,6 +9,8 @@ use axum::{
 pub enum AppError {
     #[error("missing or invalid bearer token")]
     Unauthorized,
+    #[error("only the web page itself may do this without a token")]
+    ForeignOrigin,
     #[error("character and server must not be empty")]
     EmptyIdentity,
     #[error("inventory upload must contain at least one entry")]
@@ -49,6 +51,7 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match self {
             AppError::Unauthorized => StatusCode::UNAUTHORIZED,
+            AppError::ForeignOrigin => StatusCode::FORBIDDEN,
             AppError::EmptyIdentity
             | AppError::EmptyEntries
             | AppError::EmptyEvents
