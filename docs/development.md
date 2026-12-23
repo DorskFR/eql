@@ -38,6 +38,9 @@ eqls needs Postgres and two environment variables:
 | `LISTEN_ADDR` | `0.0.0.0:8080` | Address the HTTP server binds |
 | `WEB_DIST` | `web/build` | Directory of the built web UI |
 | `RUST_LOG` | `info` | Log filter |
+| `EQLS_DEVICE_HEADER` | unset | Request header in which your reverse proxy names the device; see [Without the token in the browser](#without-the-token-in-the-browser) |
+| `EQLS_PAGE_DEVICES` | empty | Comma-separated values of that header that may use the page without the token; empty means nobody |
+| `EQLS_PUBLIC_URL` | unset | The page's own address, such as `https://eql.example.org`; required with `EQLS_DEVICE_HEADER` |
 | `EQLS_HMM_ENDPOINT` | unset | Feedback panel endpoint served to the UI; the panel is hidden when unset |
 
 Besides serving, the binary has three one-shot subcommands that fill the item database:
@@ -47,6 +50,17 @@ eqls scrape [--limit N] [--page <title>]   # item pages from the fan wiki
 eqls reparse                               # re-run the wiki parser over stored pages
 eqls item-dump [--url <url>] [--file <path>]  # icon ids from the quarmdb SQL dump
 ```
+
+### Without the token in the browser
+
+Saving layouts and reading device logs in the web UI needs the machine token, which the browser then stores. If a
+reverse proxy already proves which device is calling (a client certificate, for example), eqls can trust it instead:
+name its header in `EQLS_DEVICE_HEADER` and the allowed devices in `EQLS_PAGE_DEVICES`. The token field disappears on
+those devices and a stored token is deleted. Uploads from `eqld` always need the token.
+
+Only turn this on if the proxy removes that header from what clients send. Whoever reaches eqls without going through
+the proxy can make the header up, and then change layouts and read device logs. So let nothing else reach eqls
+directly, except programs you trust with the token anyway, such as `eqld`.
 
 ## README screenshots
 

@@ -20,7 +20,7 @@ pub fn public() -> Router<AppState> {
         .route("/api/v1/layout-presets", get(presets))
 }
 
-pub fn machine() -> Router<AppState> {
+pub fn page() -> Router<AppState> {
     Router::new()
         .route("/api/v1/layouts/{name}", put(store).delete(delete))
         .route("/api/v1/layouts/{name}/clone-default", post(clone_default))

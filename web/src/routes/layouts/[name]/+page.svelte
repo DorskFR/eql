@@ -14,8 +14,9 @@
 		Stack,
 		Text
 	} from '@dorsk/tsumikit';
+	import { machineToken } from '#lib/access.svelte.ts';
 	import { bundleUrl, endpoints, type LayoutStyle, type Rect } from '#lib/api.ts';
-	import { clamp, GRID, snap, tokenStore, validate } from '#lib/layout.ts';
+	import { clamp, SNAP_STEP, snap, validate } from '#lib/layout.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayout } from '#lib/queries.ts';
 
@@ -29,7 +30,6 @@
 	let screenH = $state(2160);
 	let selected = $state<string | null>(null);
 	let loaded = $state('');
-	let token = $state(tokenStore.load());
 	let skin = $state('');
 	let saving = $state(false);
 	let message = $state('');
@@ -116,7 +116,7 @@
 		if (!selected || !current) return;
 		const target = event.target as HTMLElement | null;
 		if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-		const step = event.shiftKey ? GRID * 10 : GRID;
+		const step = event.shiftKey ? SNAP_STEP * 10 : SNAP_STEP;
 		const deltas: Record<string, [number, number]> = {
 			ArrowLeft: [-step, 0],
 			ArrowRight: [step, 0],
@@ -147,8 +147,8 @@
 		failed = false;
 		message = '';
 		try {
-			tokenStore.save(token);
-			const saved = await endpoints.saveLayout(token, name, {
+			machineToken.remember();
+			const saved = await endpoints.saveLayout(machineToken.value, name, {
 				screen_w: screenW,
 				screen_h: screenH,
 				layout,
@@ -203,16 +203,18 @@
 					<Field label={m.designer_skin_name()} for="skin-name">
 						<Input id="skin-name" bind:value={skin} mono size="sm" />
 					</Field>
-					<Field
-						label={m.common_machine_token()}
-						for="editor-token"
-						hint={m.designer_token_hint()}
-					>
-						<Input id="editor-token" type="password" bind:value={token} mono size="sm" />
-					</Field>
+					{#if machineToken.needed}
+						<Field
+							label={m.common_machine_token()}
+							for="editor-token"
+							hint={m.designer_token_hint()}
+						>
+							<Input id="editor-token" type="password" bind:value={machineToken.value} mono size="sm" />
+						</Field>
+					{/if}
 				</Cluster>
 				<Cluster gap="var(--sp-2)">
-					<Button variant="primary" disabled={saving || !token} onclick={save}>
+					<Button variant="primary" disabled={saving || !machineToken.ready} onclick={save}>
 						{saving ? m.designer_saving() : m.designer_save()}
 					</Button>
 					<Button as="a" href={bundleUrl(name, skin)}>{m.designer_download_bundle()}</Button>
@@ -275,7 +277,7 @@
 									<Input
 										id="rect-x"
 										type="number"
-										step={GRID}
+										step={SNAP_STEP}
 										value={current[0]}
 										size="sm"
 										oninput={(event) => setField(0, event.currentTarget.value)}
@@ -285,7 +287,7 @@
 									<Input
 										id="rect-y"
 										type="number"
-										step={GRID}
+										step={SNAP_STEP}
 										value={current[1]}
 										size="sm"
 										oninput={(event) => setField(1, event.currentTarget.value)}
@@ -297,7 +299,7 @@
 									<Input
 										id="rect-w"
 										type="number"
-										step={GRID}
+										step={SNAP_STEP}
 										value={current[2]}
 										size="sm"
 										oninput={(event) => setField(2, event.currentTarget.value)}
@@ -307,7 +309,7 @@
 									<Input
 										id="rect-h"
 										type="number"
-										step={GRID}
+										step={SNAP_STEP}
 										value={current[3]}
 										size="sm"
 										oninput={(event) => setField(3, event.currentTarget.value)}

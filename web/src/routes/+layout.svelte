@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { Hmm } from '@dorsk/hmm';
 	import { Cluster, Container, Link, Stack, THEME_PREPAINT, ThemePicker } from '@dorsk/tsumikit';
+	import { machineToken } from '#lib/access.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { children } = $props();
@@ -25,8 +26,11 @@
 			.catch(() => {});
 		fetch('/api/v1/ui-config')
 			.then((r) => r.json())
-			.then((c: { hmmEndpoint: string | null }) => (hmmEndpoint = c.hmmEndpoint))
-			.catch(() => {});
+			.then((c: { hmmEndpoint: string | null; tokenNeeded?: boolean }) => {
+				hmmEndpoint = c.hmmEndpoint;
+				machineToken.learn(c.tokenNeeded);
+			})
+			.catch(() => machineToken.learn(undefined));
 	});
 </script>
 
