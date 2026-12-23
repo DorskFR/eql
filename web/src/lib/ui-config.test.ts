@@ -64,9 +64,24 @@ test('a failed answer shows the field, keeps the token and is asked for again', 
 	expect(stored.get(KEY)).toBe('s3cret');
 	await vi.advanceTimersByTimeAsync(5_000);
 	expect(machineToken.needed).toBe(true);
-	await vi.advanceTimersByTimeAsync(5_000);
+	await vi.advanceTimersByTimeAsync(10_000);
 	expect(machineToken.needed).toBe(false);
 	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test('an unreachable server is asked less and less often, but at least every minute', async () => {
+	await open(...Array(20).fill(fails));
+	const waits: number[] = [];
+	for (let asked = 1, waited = 0; waits.length < 6; ) {
+		await vi.advanceTimersByTimeAsync(1_000);
+		waited += 1;
+		const now = vi.mocked(fetch).mock.calls.length;
+		if (now === asked) continue;
+		waits.push(waited);
+		asked = now;
+		waited = 0;
+	}
+	expect(waits).toEqual([5, 10, 20, 40, 60, 60]);
 });
 
 test('a server that never answers is given up on', async () => {

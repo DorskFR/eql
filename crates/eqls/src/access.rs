@@ -6,7 +6,7 @@ use axum::{
     extract::{Request, State},
     http::{header, HeaderMap, HeaderName, HeaderValue, Method, Uri},
     middleware::Next,
-    response::Response,
+    response::{IntoResponse, Response},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -27,6 +27,13 @@ pub struct DeviceAccess {
     header: HeaderName,
     devices: Vec<String>,
     origin: String,
+}
+
+impl std::fmt::Display for DeviceAccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (count, header, origin) = (self.devices.len(), &self.header, &self.origin);
+        write!(f, "{count} named in {header}, at {origin}")
+    }
 }
 
 impl DeviceAccess {
@@ -124,34 +131,47 @@ pub async fn require_machine_token(
     State(state): State<AppState>,
     request: Request,
     next: Next,
-) -> Result<Response, AppError> {
+) -> Response {
     if !has_machine_token(&state, request.headers()) {
-        return Err(AppError::Unauthorized);
+        return not_cached(AppError::Unauthorized);
     }
-    Ok(next.run(request).await)
+    next.run(request).await
 }
 
 pub async fn require_machine_token_or_device(
     State(state): State<AppState>,
     request: Request,
     next: Next,
-) -> Result<Response, AppError> {
-    if !has_machine_token(&state, request.headers()) {
-        let access = state
-            .device_access
-            .as_deref()
-            .filter(|access| access.admits(request.headers()))
-            .ok_or(AppError::Unauthorized)?;
-        if !access.sent_by_the_page(request.method(), request.headers()) {
-            return Err(AppError::ForeignOrigin);
-        }
+) -> Response {
+    match may_use_the_page(&state, &request) {
+        Ok(()) => not_cached(next.run(request).await),
+        Err(refusal) => not_cached(refusal),
     }
-    let mut response = next.run(request).await;
-    // Without an Authorization header a cache could keep the answer for somebody else.
+}
+
+fn may_use_the_page(state: &AppState, request: &Request) -> Result<(), AppError> {
+    if has_machine_token(state, request.headers()) {
+        return Ok(());
+    }
+    let access = state
+        .device_access
+        .as_deref()
+        .filter(|access| access.admits(request.headers()))
+        .ok_or(AppError::Unauthorized)?;
+    if access.sent_by_the_page(request.method(), request.headers()) {
+        Ok(())
+    } else {
+        Err(AppError::ForeignOrigin)
+    }
+}
+
+/// The answer depends on who asks, and a cache could keep it for somebody else.
+fn not_cached(answer: impl IntoResponse) -> Response {
+    let mut response = answer.into_response();
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    Ok(response)
+    response
 }
 
 fn has_machine_token(state: &AppState, headers: &HeaderMap) -> bool {
@@ -371,19 +391,21 @@ mod tests {
 
     #[tokio::test]
     async fn answers_that_depend_on_the_device_are_not_cached() {
-        for (method, uri) in PAGE_ROUTES
-            .into_iter()
-            .chain([("GET", "/api/v1/ui-config")])
-        {
-            let response = page_app()
-                .oneshot(request(method, uri, &PAGE))
-                .await
-                .unwrap();
-            assert_eq!(
-                response.headers()["cache-control"],
-                "no-store",
-                "{method} {uri}"
-            );
+        let foreign = [PAGE[0], ("sec-fetch-site", "cross-site")];
+        for (routes, headers, expected) in [
+            (&PAGE_ROUTES[..], &PAGE[..], LET_IN),
+            (&PAGE_ROUTES[..], &[], StatusCode::UNAUTHORIZED),
+            (&PAGE_ROUTES[..], &foreign[..], StatusCode::FORBIDDEN),
+            (&UPLOADS[..], &PAGE[..], StatusCode::UNAUTHORIZED),
+            (&[("GET", "/api/v1/ui-config")], &PAGE[..], StatusCode::OK),
+        ] {
+            for (method, uri) in routes {
+                let request = request(method, uri, headers);
+                let response = page_app().oneshot(request).await.unwrap();
+                assert_eq!(response.status(), expected, "{method} {uri}");
+                let caching = response.headers().get("cache-control");
+                assert_eq!(caching.unwrap(), "no-store", "{method} {uri} {expected}");
+            }
         }
     }
 

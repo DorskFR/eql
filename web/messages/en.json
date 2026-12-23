@@ -29,7 +29,7 @@
 	"devices_loading": "Loading…",
 	"devices_load": "Load",
 	"devices_empty_title": "No devices yet",
-	"devices_empty_description": "Load with the machine token, or wait for an eqld with [log] upload on to check in.",
+	"devices_empty_description": "Load the list, or wait for an eqld with [log] upload on to check in.",
 	"devices_last_seen": "Last seen {when}",
 	"devices_sessions_on": "Sessions on {device}",
 	"devices_lines": [

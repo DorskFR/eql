@@ -25,3 +25,18 @@ test('an error shows with and without the field', () => {
 		expect(field('no such layout')).toContain('no such layout');
 	}
 });
+
+test('every page that sends the token has the field', () => {
+	const pages = import.meta.glob<string>('../routes/**/*.svelte', {
+		query: '?raw',
+		import: 'default',
+		eager: true
+	});
+	const sending = Object.keys(pages).filter((path) => pages[path].includes('machineToken.value'));
+	expect(sending.sort()).toEqual([
+		'../routes/devices/+page.svelte',
+		'../routes/layouts/+page.svelte',
+		'../routes/layouts/[name]/+page.svelte'
+	]);
+	for (const path of sending) expect(pages[path], path).toMatch(/<TokenField\s/);
+});

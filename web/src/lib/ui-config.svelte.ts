@@ -1,7 +1,8 @@
 import { machineToken } from './access.svelte.ts';
 
 const ANSWER_MS = 5_000;
-const RETRY_MS = 5_000;
+const FIRST_RETRY_MS = 5_000;
+const LAST_RETRY_MS = 60_000;
 
 interface Answer {
 	hmmEndpoint: string | null;
@@ -12,6 +13,7 @@ interface Answer {
 class UiConfig {
 	hmmEndpoint = $state<string | null>(null);
 	#started = false;
+	#retryMs = FIRST_RETRY_MS;
 
 	start() {
 		if (this.#started) return;
@@ -28,7 +30,8 @@ class UiConfig {
 			machineToken.learn(answer.tokenFreeOrigin !== location.origin);
 		} catch {
 			machineToken.learn(true);
-			setTimeout(() => this.#ask(), RETRY_MS);
+			setTimeout(() => this.#ask(), this.#retryMs);
+			this.#retryMs = Math.min(this.#retryMs * 2, LAST_RETRY_MS);
 		}
 	}
 }

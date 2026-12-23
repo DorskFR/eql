@@ -80,7 +80,11 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::spawn(migrate_forever(pool.clone()));
 
-    let device_access = DeviceAccess::from_env(|name| std::env::var(name).ok())?;
+    let device_access =
+        DeviceAccess::from_env(|name| std::env::var(name).ok()).map_err(|err| err.to_string())?;
+    if let Some(access) = &device_access {
+        tracing::info!(%access, "devices may use the page without the token");
+    }
     let state = AppState::new(pool, machine_token, eql_core::clock::system())
         .with_device_access(device_access)
         .with_hmm_endpoint(std::env::var("EQLS_HMM_ENDPOINT").ok());
