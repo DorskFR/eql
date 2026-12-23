@@ -51,7 +51,7 @@ And outside `[tools.log_reader]`:
 |---|---|---|
 | `game.root` | required | The game folder, the one holding `eqgame.exe`. |
 | `game.poll_secs` | `5` | Seconds between scans of the game folder. |
-| `api.url`, `api.token` | required | The eqls base URL and its `EQLS_MACHINE_TOKEN`. |
+| `api.url`, `api.token` | required | The eqls base URL and its `EQLS_UPLOAD_KEY`. |
 | `api.token_env` | — | Instead of `api.token`: the environment variable holding it (one or the other). |
 | `state.path` | `<state dir>/eqld/state.json` | Where eqld remembers what it has already uploaded. |
 | `game.process` | `eqgame.exe` | The client's name in the process list. Set it to `""` to say it cannot be seen at all. |
@@ -171,9 +171,9 @@ silent.
 | `GET /api/v1/devices/{device}/sessions` | Its runs, newest first |
 | `GET /api/v1/devices/{device}/sessions/{session}` | The lines, in order |
 
-All three need the machine token, unlike the rest of the read API — a daemon log
-names paths and config. The web UI reads them under **Devices**, using the token
-the layout editor already keeps. Uploads are pruned after 14 days.
+Unlike the rest of the read API, all three are only for
+[listed devices](development.md#who-may-change-things), because a daemon log names
+paths and config. The web UI shows them under **Devices**. Uploads are pruned after 14 days.
 
 ## Finding the game
 

@@ -12,9 +12,8 @@
 		Stack,
 		Text
 	} from '@dorsk/tsumikit';
-	import { machineToken } from '#lib/access.svelte.ts';
+	import { access } from '#lib/access.svelte.ts';
 	import { endpoints, type DeviceSummary, type SessionLog, type SessionSummary } from '#lib/api.ts';
-	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let devices = $state<DeviceSummary[]>([]);
@@ -38,21 +37,20 @@
 	}
 
 	async function load() {
-		machineToken.remember();
 		sessions = [];
 		log = null;
 		device = '';
-		devices = (await run(() => endpoints.devices(machineToken.value))) ?? [];
+		devices = (await run(() => endpoints.devices())) ?? [];
 	}
 
 	async function openDevice(name: string) {
 		device = name;
 		log = null;
-		sessions = (await run(() => endpoints.deviceSessions(machineToken.value, name))) ?? [];
+		sessions = (await run(() => endpoints.deviceSessions(name))) ?? [];
 	}
 
 	async function openSession(session: string) {
-		log = (await run(() => endpoints.deviceSession(machineToken.value, device, session))) ?? null;
+		log = (await run(() => endpoints.deviceSession(device, session))) ?? null;
 	}
 
 	const when = (iso: string) => new Date(iso).toLocaleString();
@@ -64,17 +62,22 @@
 <Stack gap="var(--sp-4)">
 	<Heading level={2}>{m.devices_title()}</Heading>
 
-	<Card>
-		<Cluster gap="var(--sp-2)" align="flex-end">
-			<TokenField id="devices-token" hint={m.devices_token_hint()} size="sm" />
-			<Button variant="primary" disabled={!machineToken.ready || busy} onclick={load}>
+	{#if access.mayEdit}
+		<Card>
+			<Button variant="primary" disabled={busy} onclick={load}>
 				{busy ? m.devices_loading() : m.devices_load()}
 			</Button>
-		</Cluster>
-		{#if error}<Text tone="danger">{error}</Text>{/if}
-	</Card>
+			{#if error}<Text tone="danger">{error}</Text>{/if}
+		</Card>
+	{/if}
 
-	{#if devices.length === 0}
+	{#if access.mayEdit === false}
+		<EmptyState
+			title={m.devices_not_listed_title()}
+			description={m.devices_not_listed_description()}
+			icon="info"
+		/>
+	{:else if devices.length === 0}
 		<EmptyState
 			title={m.devices_empty_title()}
 			description={m.devices_empty_description()}

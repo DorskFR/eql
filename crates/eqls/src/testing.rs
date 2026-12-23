@@ -2,6 +2,7 @@
 //! throwaway one when EQLS_TEST_DATABASE_URL names a server.
 
 use crate::{
+    access::DeviceAccess,
     app::{router, AppState},
     items::data::ItemRecord,
 };
@@ -34,6 +35,33 @@ pub fn test_state() -> AppState {
     AppState::new(pool, Arc::from("s3cret"), clock::system())
 }
 
+/// The one listed device is [`DEVICE`].
+fn test_access() -> Option<DeviceAccess> {
+    let setting = |name: &str| {
+        Some(match name {
+            "EQLS_DEVICE_HEADER" => "x-device".to_owned(),
+            "EQLS_PAGE_DEVICES" => DEVICE.to_owned(),
+            _ => "https://eql.example".to_owned(),
+        })
+    };
+    DeviceAccess::from_env(setting).unwrap()
+}
+
+const DEVICE: &str = "laptop";
+
+/// What the browser of the listed device sends from the page.
+pub fn page_request(method: &str, uri: &str, body: &str) -> Request<Body> {
+    Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("content-type", "application/json")
+        .header("x-device", DEVICE)
+        .header("sec-fetch-site", "same-origin")
+        .header("origin", "https://eql.example")
+        .body(Body::from(body.to_owned()))
+        .unwrap()
+}
+
 pub fn test_app() -> Router {
     router(test_state(), PathBuf::from("web/build"))
 }
@@ -54,8 +82,8 @@ pub async fn get_json(app: Router, uri: &str) -> serde_json::Value {
 
 /// Each caller gets its own freshly migrated database on the server named by
 /// `EQLS_TEST_DATABASE_URL`, dropped with the returned guard, so tests never
-/// collide however they are parallelised; the suite stays green on machines
-/// without one.
+/// collide however they are parallelised. `None` only where somebody asked for it
+/// with `EQLS_TEST_WITHOUT_DATABASE=1`: a test that did not run must not pass.
 pub async fn live_app() -> Option<(Router, PgPool, TestDb)> {
     live_app_at(clock::system()).await
 }
@@ -63,7 +91,8 @@ pub async fn live_app() -> Option<(Router, PgPool, TestDb)> {
 pub async fn live_app_at(clock: SharedClock) -> Option<(Router, PgPool, TestDb)> {
     let db = TestDb::create().await?;
     let app = router(
-        AppState::new(db.pool.clone(), Arc::from("s3cret"), clock),
+        AppState::new(db.pool.clone(), Arc::from("s3cret"), clock)
+            .with_device_access(test_access()),
         PathBuf::from("web/build"),
     );
     Some((app, db.pool.clone(), db))
@@ -77,7 +106,15 @@ pub struct TestDb {
 
 impl TestDb {
     pub async fn create() -> Option<Self> {
-        let url = std::env::var("EQLS_TEST_DATABASE_URL").ok()?;
+        let Ok(url) = std::env::var("EQLS_TEST_DATABASE_URL") else {
+            let skip = std::env::var("EQLS_TEST_WITHOUT_DATABASE").is_ok_and(|v| v == "1");
+            assert!(
+                skip,
+                "this test needs Postgres: run scripts/with-test-db.sh cargo test, or set \
+                 EQLS_TEST_DATABASE_URL; EQLS_TEST_WITHOUT_DATABASE=1 skips it"
+            );
+            return None;
+        };
         let server: PgConnectOptions = url
             .parse()
             .expect("EQLS_TEST_DATABASE_URL is not a postgres url");
@@ -144,13 +181,13 @@ pub fn get(uri: &str) -> Request<Body> {
     Request::builder().uri(uri).body(Body::empty()).unwrap()
 }
 
-pub fn layout_write(method: &str, uri: &str, token: Option<&str>, body: &str) -> Request<Body> {
+pub fn key_request(method: &str, uri: &str, key: Option<&str>, body: &str) -> Request<Body> {
     let mut request = Request::builder()
         .method(method)
         .uri(uri)
         .header("content-type", "application/json");
-    if let Some(token) = token {
-        request = request.header("authorization", format!("Bearer {token}"));
+    if let Some(key) = key {
+        request = request.header("authorization", format!("Bearer {key}"));
     }
     request.body(Body::from(body.to_string())).unwrap()
 }

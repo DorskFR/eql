@@ -24,7 +24,7 @@ jobs:
 
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - run: cargo test --workspace
+      - run: scripts/with-test-db.sh cargo test --workspace
 
   log-reader-patch:
     runs-on: ubuntu-latest

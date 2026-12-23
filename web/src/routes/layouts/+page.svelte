@@ -17,9 +17,8 @@
 		Timestamp,
 		type Column
 	} from '@dorsk/tsumikit';
-	import { machineToken } from '#lib/access.svelte.ts';
+	import { access } from '#lib/access.svelte.ts';
 	import { endpoints, type LayoutSummary } from '#lib/api.ts';
-	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayouts } from '#lib/queries.ts';
 
@@ -41,8 +40,7 @@
 		error = '';
 		busy = true;
 		try {
-			machineToken.remember();
-			await endpoints.cloneDefault(machineToken.value, newName.trim());
+			await endpoints.cloneDefault(newName.trim());
 			creating = false;
 			await goto(`/layouts/${encodeURIComponent(newName.trim())}`);
 		} catch (cause) {
@@ -58,7 +56,9 @@
 		<Heading level={2}>{m.layouts_title()}</Heading>
 		<Cluster gap="var(--sp-2)">
 			{#if layouts.isFetching}<Spinner label={m.common_refreshing()} />{/if}
-			<Button variant="primary" onclick={() => (creating = true)}>{m.layouts_clone_default()}</Button>
+			{#if access.mayEdit}
+				<Button variant="primary" onclick={() => (creating = true)}>{m.layouts_clone_default()}</Button>
+			{/if}
 		</Cluster>
 	</Cluster>
 
@@ -83,8 +83,8 @@
 			title={m.layouts_empty_title()}
 			description={m.layouts_empty_description()}
 			icon="grid"
-			actionLabel={m.layouts_clone_default()}
-			onAction={() => (creating = true)}
+			actionLabel={access.mayEdit ? m.layouts_clone_default() : undefined}
+			onAction={access.mayEdit ? () => (creating = true) : undefined}
 		/>
 	{:else}
 		<Card padding="none">
@@ -114,7 +114,7 @@
 				<Field label={m.layouts_name_label()} for="new-layout-name">
 					<Input id="new-layout-name" bind:value={newName} mono />
 				</Field>
-				<TokenField id="new-layout-token" hint={m.layouts_token_hint()} {error} />
+				{#if error}<Text tone="danger">{error}</Text>{/if}
 			</Stack>
 		{/snippet}
 		{#snippet footer()}
@@ -122,7 +122,7 @@
 				<Button variant="ghost" onclick={() => (creating = false)}>{m.layouts_cancel()}</Button>
 				<Button
 					variant="primary"
-					disabled={busy || !newName.trim() || !machineToken.ready}
+					disabled={busy || !newName.trim()}
 					onclick={cloneDefault}
 				>
 					{busy ? m.layouts_creating() : m.layouts_create()}

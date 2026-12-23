@@ -54,7 +54,7 @@ async fn an_upload_without_a_capture_time_is_stamped_by_the_clock() {
     let Some((app, _pool, _db)) = live_app_at(Arc::new(clock::FakeClock::at(at))).await else {
         return;
     };
-    let upload = layout_write(
+    let upload = key_request(
         "POST",
         "/api/v1/inventory",
         Some("s3cret"),

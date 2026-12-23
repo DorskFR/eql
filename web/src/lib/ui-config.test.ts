@@ -9,17 +9,17 @@ let answers: (() => Promise<Response>)[];
 async function open(...queued: (() => Promise<Response>)[]) {
 	answers = queued;
 	vi.resetModules();
-	const { machineToken } = await import('./access.svelte.ts');
+	const { access } = await import('./access.svelte.ts');
 	const { uiConfig } = await import('./ui-config.svelte.ts');
 	const { load } = await import('../routes/+layout.ts');
 	load();
 	load();
 	await vi.advanceTimersByTimeAsync(0);
-	return { machineToken, uiConfig };
+	return { access, uiConfig };
 }
 
-const says = (tokenFreeOrigin?: string | null) => async () =>
-	Response.json({ hmmEndpoint: 'https://feedback.example', tokenFreeOrigin });
+const says = (editOrigin?: string | null) => async () =>
+	Response.json({ hmmEndpoint: 'https://feedback.example', editOrigin });
 const fails = async () => new Response('', { status: 503 });
 
 beforeEach(() => {
@@ -41,31 +41,36 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-test('the token goes where the server names this very page', async () => {
-	const { machineToken, uiConfig } = await open(says(PAGE));
-	expect(machineToken.needed).toBe(false);
-	expect(stored.has(KEY)).toBe(false);
+test('a stored token goes, whatever the server says', async () => {
+	for (const answer of [says(PAGE), says(null), fails]) {
+		stored.set(KEY, 's3cret');
+		await open(answer);
+		expect(stored.has(KEY)).toBe(false);
+	}
+});
+
+test('things may be changed where the server names this very page', async () => {
+	const { access, uiConfig } = await open(says(PAGE));
+	expect(access.mayEdit).toBe(true);
 	expect(uiConfig.hmmEndpoint).toBe('https://feedback.example');
 	expect(fetch).toHaveBeenCalledOnce();
 });
 
 test.each([null, undefined, 'https://other.example', `${PAGE}:443`, 'http://eql.example'])(
-	'the token stays when the server names %s',
+	'nothing may be changed when the server names %s',
 	async (origin) => {
-		const { machineToken } = await open(says(origin));
-		expect(machineToken.needed).toBe(true);
-		expect(stored.get(KEY)).toBe('s3cret');
+		const { access } = await open(says(origin));
+		expect(access.mayEdit).toBe(false);
 	}
 );
 
-test('a failed answer shows the field, keeps the token and is asked for again', async () => {
-	const { machineToken } = await open(fails, () => Promise.reject(new TypeError('offline')), says(PAGE));
-	expect(machineToken.needed).toBe(true);
-	expect(stored.get(KEY)).toBe('s3cret');
+test('after a failed answer nothing may be changed, and it is asked for again', async () => {
+	const { access } = await open(fails, () => Promise.reject(new TypeError('offline')), says(PAGE));
+	expect(access.mayEdit).toBe(false);
 	await vi.advanceTimersByTimeAsync(5_000);
-	expect(machineToken.needed).toBe(true);
+	expect(access.mayEdit).toBe(false);
 	await vi.advanceTimersByTimeAsync(10_000);
-	expect(machineToken.needed).toBe(false);
+	expect(access.mayEdit).toBe(true);
 	expect(fetch).toHaveBeenCalledTimes(3);
 });
 
@@ -99,9 +104,9 @@ test('a server that never answers is given up on', async () => {
 				})
 		)
 	);
-	const { machineToken } = await open();
-	expect(machineToken.needed).toBeUndefined();
+	const { access } = await open();
+	expect(access.mayEdit).toBeUndefined();
 	await vi.advanceTimersByTimeAsync(5_000);
-	expect(machineToken.needed).toBe(true);
+	expect(access.mayEdit).toBe(false);
 	timeout.mockRestore();
 });

@@ -1,4 +1,4 @@
-import { machineToken } from './access.svelte.ts';
+import { access } from './access.svelte.ts';
 
 const ANSWER_MS = 5_000;
 const FIRST_RETRY_MS = 5_000;
@@ -6,8 +6,8 @@ const LAST_RETRY_MS = 60_000;
 
 interface Answer {
 	hmmEndpoint: string | null;
-	/** Where this device needs no token; the server checks writes against exactly this origin. */
-	tokenFreeOrigin?: string | null;
+	/** Where this device may change things; the server checks writes against exactly this origin. */
+	editOrigin?: string | null;
 }
 
 class UiConfig {
@@ -27,9 +27,9 @@ class UiConfig {
 			if (!response.ok) throw new Error(response.statusText);
 			const answer: Answer = await response.json();
 			this.hmmEndpoint = answer.hmmEndpoint;
-			machineToken.learn(answer.tokenFreeOrigin !== location.origin);
+			access.mayEdit = answer.editOrigin === location.origin;
 		} catch {
-			machineToken.learn(true);
+			access.mayEdit ??= false;
 			setTimeout(() => this.#ask(), this.#retryMs);
 			this.#retryMs = Math.min(this.#retryMs * 2, LAST_RETRY_MS);
 		}

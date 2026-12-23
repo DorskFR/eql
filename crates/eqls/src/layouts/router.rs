@@ -20,9 +20,13 @@ pub fn public() -> Router<AppState> {
         .route("/api/v1/layout-presets", get(presets))
 }
 
+pub fn save() -> Router<AppState> {
+    Router::new().route("/api/v1/layouts/{name}", put(store))
+}
+
 pub fn page() -> Router<AppState> {
     Router::new()
-        .route("/api/v1/layouts/{name}", put(store).delete(delete))
+        .route("/api/v1/layouts/{name}", axum::routing::delete(remove))
         .route("/api/v1/layouts/{name}/clone-default", post(clone_default))
         .route("/api/v1/layouts/{name}/clone/{preset}", post(clone_preset))
 }
@@ -70,7 +74,7 @@ async fn clone_preset(
     ))
 }
 
-async fn delete(
+async fn remove(
     State(state): State<AppState>,
     Path(name): Path<String>,
 ) -> Result<StatusCode, AppError> {

@@ -1,5 +1,6 @@
-//! Who may call the routes that are not public: eqld with the machine token, and, for the
-//! routes of the web page only, a device the reverse proxy names in a header.
+//! Who may call the routes that are not public: eqld with the upload key, and, for the routes
+//! of the web page, a device the reverse proxy names in a header. Neither opens the other's
+//! routes; only saving a layout takes both, because eqld sends the arrangement of the game back.
 
 use crate::{app::AppState, error::AppError};
 use axum::{
@@ -83,9 +84,9 @@ impl DeviceAccess {
         }))
     }
 
-    /// Where the page may do without the token, told only to a device that may, and only if its
-    /// browser sends what [`require_machine_token_or_device`] will ask for.
-    pub fn token_free_origin(&self, headers: &HeaderMap) -> Option<&str> {
+    /// The address under which this device may change things, told only to a listed device, and
+    /// only if its browser sends what [`require_page_device`] will ask for.
+    pub fn edit_origin(&self, headers: &HeaderMap) -> Option<&str> {
         (self.admits(headers) && self.sent_by_the_page(&Method::GET, headers))
             .then_some(self.origin.as_str())
     }
@@ -127,37 +128,51 @@ fn origin_of(url: &str) -> Option<String> {
         .then(|| format!("{scheme}://{host}"))
 }
 
-pub async fn require_machine_token(
+pub async fn require_upload_key(
     State(state): State<AppState>,
     request: Request,
     next: Next,
 ) -> Response {
-    if !has_machine_token(&state, request.headers()) {
-        return not_cached(AppError::Unauthorized);
-    }
-    next.run(request).await
+    let allowed = has_upload_key(&state, request.headers())
+        .then_some(())
+        .ok_or(AppError::Unauthorized);
+    answer(allowed, request, next).await
 }
 
-pub async fn require_machine_token_or_device(
+pub async fn require_page_device(
     State(state): State<AppState>,
     request: Request,
     next: Next,
 ) -> Response {
-    match may_use_the_page(&state, &request) {
+    answer(may_use_the_page(&state, &request), request, next).await
+}
+
+pub async fn require_upload_key_or_page_device(
+    State(state): State<AppState>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let allowed = if has_upload_key(&state, request.headers()) {
+        Ok(())
+    } else {
+        may_use_the_page(&state, &request)
+    };
+    answer(allowed, request, next).await
+}
+
+async fn answer(allowed: Result<(), AppError>, request: Request, next: Next) -> Response {
+    match allowed {
         Ok(()) => not_cached(next.run(request).await),
         Err(refusal) => not_cached(refusal),
     }
 }
 
 fn may_use_the_page(state: &AppState, request: &Request) -> Result<(), AppError> {
-    if has_machine_token(state, request.headers()) {
-        return Ok(());
-    }
     let access = state
         .device_access
         .as_deref()
         .filter(|access| access.admits(request.headers()))
-        .ok_or(AppError::Unauthorized)?;
+        .ok_or(AppError::DeviceNotListed)?;
     if access.sent_by_the_page(request.method(), request.headers()) {
         Ok(())
     } else {
@@ -174,19 +189,19 @@ fn not_cached(answer: impl IntoResponse) -> Response {
     response
 }
 
-fn has_machine_token(state: &AppState, headers: &HeaderMap) -> bool {
+fn has_upload_key(state: &AppState, headers: &HeaderMap) -> bool {
     let presented = headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
         .unwrap_or_default();
     !presented.is_empty()
-        && !state.machine_token.trim().is_empty()
-        && constant_time_eq(presented.as_bytes(), state.machine_token.as_bytes())
+        && !state.upload_key.trim().is_empty()
+        && constant_time_eq(presented.as_bytes(), state.upload_key.as_bytes())
 }
 
 /// Compares in time independent of *where* the first difference falls; the
-/// length of the presented token is still observable.
+/// length of the presented key is still observable.
 fn constant_time_eq(presented: &[u8], expected: &[u8]) -> bool {
     if presented.len() != expected.len() {
         return false;
@@ -210,15 +225,16 @@ mod tests {
     use std::path::PathBuf;
     use tower::ServiceExt;
 
-    const PAGE_ROUTES: [(&str, &str); 7] = [
+    const PAGE_ROUTES: [(&str, &str); 6] = [
         ("GET", "/api/v1/devices"),
         ("GET", "/api/v1/devices/pc/sessions"),
         ("GET", "/api/v1/devices/pc/sessions/one"),
-        ("PUT", "/api/v1/layouts/mine"),
         ("DELETE", "/api/v1/layouts/mine"),
         ("POST", "/api/v1/layouts/mine/clone-default"),
         ("POST", "/api/v1/layouts/mine/clone/default"),
     ];
+    /// Open to the page and to eqld.
+    const SAVE: (&str, &str) = ("PUT", "/api/v1/layouts/mine");
     const UPLOADS: [(&str, &str); 6] = [
         ("POST", "/api/v1/inventory"),
         ("POST", "/api/v1/events"),
@@ -227,6 +243,10 @@ mod tests {
         ("PUT", "/api/v1/icons/sheets/1"),
         ("POST", "/api/v1/device-logs"),
     ];
+
+    fn page_routes() -> impl Iterator<Item = (&'static str, &'static str)> {
+        PAGE_ROUTES.into_iter().chain([SAVE])
+    }
 
     fn app_with(header: Option<&str>, devices: &str) -> Router {
         let access =
@@ -264,9 +284,9 @@ mod tests {
     const LET_IN: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
 
     #[tokio::test]
-    async fn a_listed_device_uses_the_page_without_a_token() {
+    async fn a_listed_device_uses_the_page() {
         for device in ["laptop", "Zoe's phone, old"] {
-            for (method, uri) in PAGE_ROUTES {
+            for (method, uri) in page_routes() {
                 let headers = [("x-device", device), PAGE[1], PAGE[2]];
                 let status = status_of_request(&page_app(), request(method, uri, &headers)).await;
                 assert_eq!(status, LET_IN, "{method} {uri} {device}");
@@ -281,7 +301,7 @@ mod tests {
             app_with(None, "laptop"),
             app_with(Some(" "), "laptop"),
         ] {
-            for (method, uri) in PAGE_ROUTES {
+            for (method, uri) in page_routes() {
                 let status = status_of_request(&app, request(method, uri, &PAGE)).await;
                 assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
             }
@@ -308,7 +328,7 @@ mod tests {
             (app_with(Some("x-device"), ""), &["laptop"]),
             (app_with(Some("x-device"), " \n \n"), &[""]),
         ] {
-            for (method, uri) in PAGE_ROUTES {
+            for (method, uri) in page_routes() {
                 let status = status_of_request(&app, request(method, uri, &sent(names))).await;
                 assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri} {names:?}");
             }
@@ -321,7 +341,7 @@ mod tests {
         for site in [None, Some("cross-site"), Some("same-site"), Some("none")] {
             let mut headers = vec![device, PAGE[2]];
             headers.extend(site.map(|s| ("sec-fetch-site", s)));
-            for (method, uri) in PAGE_ROUTES {
+            for (method, uri) in page_routes() {
                 let status = status_of_request(&page_app(), request(method, uri, &headers)).await;
                 assert_eq!(status, StatusCode::FORBIDDEN, "{method} {uri} {site:?}");
             }
@@ -334,7 +354,7 @@ mod tests {
         ] {
             let mut headers = vec![device, PAGE[1]];
             headers.extend(origin.map(|o| ("origin", o)));
-            for (method, uri) in PAGE_ROUTES {
+            for (method, uri) in page_routes() {
                 let expected = if method == "GET" {
                     LET_IN
                 } else {
@@ -347,7 +367,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn uploads_need_the_token_whatever_the_device() {
+    async fn uploads_need_the_key_whatever_the_device() {
         for (method, uri) in UPLOADS {
             let status = status_of_request(&page_app(), request(method, uri, &PAGE)).await;
             assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
@@ -355,25 +375,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_token_alone_works_with_and_without_the_setting() {
+    async fn the_upload_key_opens_uploads_and_the_layout_save_but_no_other_page_route() {
+        let key = [("authorization", "Bearer s3cret")];
+        let wrong = [("authorization", "Bearer nope")];
         for app in [test_app(), page_app()] {
-            for (method, uri) in PAGE_ROUTES {
-                let token = [("authorization", "Bearer s3cret")];
-                let status = status_of_request(&app, request(method, uri, &token)).await;
-                assert_eq!(status, LET_IN, "{method} {uri}");
-                let wrong = [("authorization", "Bearer nope")];
+            for (method, uri) in UPLOADS.into_iter().chain([SAVE]) {
                 let status = status_of_request(&app, request(method, uri, &wrong)).await;
+                assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+                let status = status_of_request(&app, request(method, uri, &key)).await;
+                assert_ne!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+            }
+            for (method, uri) in PAGE_ROUTES {
+                let status = status_of_request(&app, request(method, uri, &key)).await;
                 assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
             }
         }
     }
 
     #[tokio::test]
-    async fn the_page_learns_where_it_needs_no_token() {
-        let free = serde_json::json!("https://eql.example");
+    async fn the_page_learns_whether_it_may_change_things() {
+        let may = serde_json::json!("https://eql.example");
         let none = serde_json::Value::Null;
         for (app, headers, expected) in [
-            (page_app(), &PAGE[..2], &free),
+            (page_app(), &PAGE[..2], &may),
             (test_app(), &PAGE[..2], &none),
             (page_app(), &PAGE[..1], &none),
             (page_app(), &PAGE[1..2], &none),
@@ -385,7 +409,7 @@ mod tests {
             ),
         ] {
             let (_, config) = json_of(&app, request("GET", "/api/v1/ui-config", headers)).await;
-            assert_eq!(&config["tokenFreeOrigin"], expected, "{headers:?}");
+            assert_eq!(&config["editOrigin"], expected, "{headers:?}");
         }
     }
 
@@ -480,7 +504,7 @@ mod tests {
     }
 
     #[test]
-    fn constant_time_eq_matches_only_identical_tokens() {
+    fn constant_time_eq_matches_only_identical_keys() {
         assert!(constant_time_eq(b"s3cret", b"s3cret"));
         assert!(!constant_time_eq(b"s3crea", b"s3cret"));
         assert!(!constant_time_eq(b"", b"s3cret"));

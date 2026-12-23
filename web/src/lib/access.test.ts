@@ -1,69 +1,39 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { render } from 'svelte/server';
+import { afterEach, expect, test, vi } from 'vitest';
+import Devices from '../routes/devices/+page.svelte';
+import { access, forgetOldToken } from './access.svelte.ts';
 
-const KEY = 'eql.machine-token';
-let stored: Map<string, string>;
+afterEach(() => vi.unstubAllGlobals());
 
-async function visit() {
-	vi.resetModules();
-	return (await import('./access.svelte.ts')).machineToken;
-}
-
-beforeEach(() => {
-	stored = new Map([[KEY, 's3cret']]);
-	vi.stubGlobal('localStorage', {
-		getItem: (key: string) => stored.get(key) ?? null,
-		setItem: (key: string, value: string) => stored.set(key, value),
-		removeItem: (key: string) => stored.delete(key)
-	});
-});
-
-test('a device the server knows loses the stored token and needs none', async () => {
-	const token = await visit();
-	token.learn(false);
-	expect(stored.has(KEY)).toBe(false);
-	expect(token.value).toBe('');
-	expect(token.ready).toBe(true);
-});
-
-test('the token stays where the server wants it', async () => {
-	const token = await visit();
-	token.learn(true);
-	expect(stored.get(KEY)).toBe('s3cret');
-	expect(token.ready).toBe(true);
-	token.value = '';
-	expect(token.ready).toBe(false);
-});
-
-test('a browser that blocks storage still gets the page and the field', async () => {
-	vi.unstubAllGlobals();
-	vi.stubGlobal('localStorage', undefined);
+test('a browser that blocks storage still gets the page', () => {
 	Object.defineProperty(globalThis, 'localStorage', {
 		configurable: true,
 		get() {
 			throw new DOMException('blocked', 'SecurityError');
 		}
 	});
-	const token = await visit();
-	token.learn(true);
-	token.value = 'typed';
-	token.remember();
-	expect(token.ready).toBe(true);
-	token.learn(false);
-	expect(token.ready).toBe(true);
+	expect(forgetOldToken).not.toThrow();
 });
 
-test('nothing is sent before the server has answered', async () => {
-	const token = await visit();
-	expect(token.ready).toBe(false);
-	expect(stored.get(KEY)).toBe('s3cret');
+test('the device logs are offered only where the server gives them out', () => {
+	for (const [mayEdit, offered, refused] of [
+		[undefined, false, false],
+		[true, true, false],
+		[false, false, true]
+	] as const) {
+		access.mayEdit = mayEdit;
+		const { body } = render(Devices);
+		expect(body.includes('<button')).toBe(offered);
+		expect(body.includes('Not on this device')).toBe(refused);
+	}
 });
 
-test('a typed token is kept only once it was used', async () => {
-	stored.clear();
-	const token = await visit();
-	token.learn(true);
-	token.value = 'typed';
-	expect(stored.has(KEY)).toBe(false);
-	token.remember();
-	expect(stored.get(KEY)).toBe('typed');
+test('no source of the page knows a token', () => {
+	const sources = import.meta.glob<string>(
+		['../**/*.{ts,svelte}', '!../**/*.test.ts', '!./paraglide/**', '!./access.svelte.ts'],
+		{ query: '?raw', import: 'default', eager: true }
+	);
+	expect(Object.keys(sources).length).toBeGreaterThan(10);
+	for (const [path, source] of Object.entries(sources))
+		expect(source, path).not.toMatch(/authorization|machine.?token|type="password"/i);
 });

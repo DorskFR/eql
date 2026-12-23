@@ -77,18 +77,10 @@ async function get<T>(path: string): Promise<T> {
 	return (await response.json()) as T;
 }
 
-async function authed<T>(
-	method: string,
-	path: string,
-	token: string,
-	body?: unknown
-): Promise<T> {
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
 	const response = await fetch(path, {
 		method,
-		headers: {
-			...(token ? { authorization: `Bearer ${token}` } : {}),
-			...(body === undefined ? {} : { 'content-type': 'application/json' })
-		},
+		headers: body === undefined ? {} : { 'content-type': 'application/json' },
 		body: body === undefined ? undefined : JSON.stringify(body)
 	});
 	if (!response.ok) {
@@ -143,28 +135,18 @@ export const endpoints = {
 	layouts: () => get<LayoutSummary[]>('/api/v1/layouts'),
 	layout: (name: string) => get<LayoutView>(`/api/v1/layouts/${encodeURIComponent(name)}`),
 	layoutWindows: () => get<string[]>('/api/v1/layout-windows'),
-	saveLayout: (token: string, name: string, body: LayoutBody) =>
-		authed<LayoutView>('PUT', `/api/v1/layouts/${encodeURIComponent(name)}`, token, body),
-	cloneDefault: (token: string, name: string) =>
-		authed<LayoutView>(
-			'POST',
-			`/api/v1/layouts/${encodeURIComponent(name)}/clone-default`,
-			token
-		),
-	deleteLayout: (token: string, name: string) =>
-		authed<null>('DELETE', `/api/v1/layouts/${encodeURIComponent(name)}`, token),
-	devices: (token: string) => authed<DeviceSummary[]>('GET', '/api/v1/devices', token),
-	deviceSessions: (token: string, device: string) =>
-		authed<SessionSummary[]>(
-			'GET',
-			`/api/v1/devices/${encodeURIComponent(device)}/sessions`,
-			token
-		),
-	deviceSession: (token: string, device: string, session: string) =>
-		authed<SessionLog>(
-			'GET',
-			`/api/v1/devices/${encodeURIComponent(device)}/sessions/${encodeURIComponent(session)}`,
-			token
+	saveLayout: (name: string, body: LayoutBody) =>
+		send<LayoutView>('PUT', `/api/v1/layouts/${encodeURIComponent(name)}`, body),
+	cloneDefault: (name: string) =>
+		send<LayoutView>('POST', `/api/v1/layouts/${encodeURIComponent(name)}/clone-default`),
+	deleteLayout: (name: string) =>
+		send<null>('DELETE', `/api/v1/layouts/${encodeURIComponent(name)}`),
+	devices: () => get<DeviceSummary[]>('/api/v1/devices'),
+	deviceSessions: (device: string) =>
+		get<SessionSummary[]>(`/api/v1/devices/${encodeURIComponent(device)}/sessions`),
+	deviceSession: (device: string, session: string) =>
+		get<SessionLog>(
+			`/api/v1/devices/${encodeURIComponent(device)}/sessions/${encodeURIComponent(session)}`
 		)
 };
 
