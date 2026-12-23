@@ -7,9 +7,11 @@ use axum::{
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
-    #[error("missing or invalid bearer token")]
+    #[error("missing or wrong upload key")]
     Unauthorized,
-    #[error("only the web page itself may do this without a token")]
+    #[error("this device may look, but not change anything or read the device logs")]
+    DeviceNotListed,
+    #[error("only the web page itself may do this")]
     ForeignOrigin,
     #[error("character and server must not be empty")]
     EmptyIdentity,
@@ -50,7 +52,7 @@ pub enum AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = match self {
-            AppError::Unauthorized => StatusCode::UNAUTHORIZED,
+            AppError::Unauthorized | AppError::DeviceNotListed => StatusCode::UNAUTHORIZED,
             AppError::ForeignOrigin => StatusCode::FORBIDDEN,
             AppError::EmptyIdentity
             | AppError::EmptyEntries

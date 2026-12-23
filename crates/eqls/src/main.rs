@@ -73,7 +73,7 @@ async fn item_dump_command(args: &[String]) -> Result<(), Box<dyn std::error::Er
 }
 
 async fn serve() -> Result<(), Box<dyn std::error::Error>> {
-    let machine_token = app::machine_token(&std::env::var("EQLS_MACHINE_TOKEN")?)?;
+    let upload_key = app::upload_key(&std::env::var("EQLS_UPLOAD_KEY").unwrap_or_default())?;
     let listen_addr = std::env::var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let web_dist = PathBuf::from(std::env::var("WEB_DIST").unwrap_or_else(|_| "web/build".into()));
     let pool = connect()?;
@@ -83,9 +83,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let device_access =
         DeviceAccess::from_env(|name| std::env::var(name).ok()).map_err(|err| err.to_string())?;
     if let Some(access) = &device_access {
-        tracing::info!(%access, "devices may use the page without the token");
+        tracing::info!(%access, "devices may change things on the page");
     }
-    let state = AppState::new(pool, machine_token, eql_core::clock::system())
+    let state = AppState::new(pool, upload_key, eql_core::clock::system())
         .with_device_access(device_access)
         .with_hmm_endpoint(std::env::var("EQLS_HMM_ENDPOINT").ok());
     let listener = tokio::net::TcpListener::bind(&listen_addr).await?;

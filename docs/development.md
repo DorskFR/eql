@@ -18,10 +18,13 @@
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+scripts/with-test-db.sh cargo test --workspace
 (cd web && npm ci && npm run check && npm test && npm run build)
 vendor/eql-log-reader/apply.sh /tmp/eql-log-reader
 ```
+
+The database tests of eqls fail without a database. `scripts/with-test-db.sh` starts a throwaway Postgres in Docker for
+the command after it; `EQLS_TEST_DATABASE_URL` names a server of your own, and `EQLS_TEST_WITHOUT_DATABASE=1` skips them.
 
 ## UI text
 
@@ -34,12 +37,12 @@ eqls needs Postgres and two environment variables:
 | Variable | Default | Effect |
 |---|---|---|
 | `DATABASE_URL` | required | Postgres connection string; migrations run at startup |
-| `EQLS_MACHINE_TOKEN` | required | Bearer token every write (and the device log reads) must carry |
+| `EQLS_UPLOAD_KEY` | required | The key `eqld` sends with its uploads, as a bearer token; it opens nothing on the web page |
 | `LISTEN_ADDR` | `0.0.0.0:8080` | Address the HTTP server binds |
 | `WEB_DIST` | `web/build` | Directory of the built web UI |
 | `RUST_LOG` | `info` | Log filter |
-| `EQLS_DEVICE_HEADER` | unset | Request header in which your reverse proxy names the device; see [Without the token in the browser](#without-the-token-in-the-browser) |
-| `EQLS_PAGE_DEVICES` | empty | Values of that header that may use the page without the token, one per line; empty means nobody |
+| `EQLS_DEVICE_HEADER` | unset | Request header in which your reverse proxy names the device; see [Who may change things](#who-may-change-things) |
+| `EQLS_PAGE_DEVICES` | empty | Values of that header that may change layouts and read device logs, one per line; empty means nobody |
 | `EQLS_PUBLIC_URL` | unset | The page's own address, such as `https://eql.example.org`; required with `EQLS_DEVICE_HEADER` |
 | `EQLS_HMM_ENDPOINT` | unset | Feedback panel endpoint served to the UI; the panel is hidden when unset |
 
@@ -51,20 +54,23 @@ eqls reparse                               # re-run the wiki parser over stored 
 eqls item-dump [--url <url>] [--file <path>]  # icon ids from the quarmdb SQL dump
 ```
 
-### Without the token in the browser
+### Who may change things
 
-Saving layouts and reading device logs in the web UI needs the machine token, which the browser then stores. If a
-reverse proxy already proves which device is calling (a client certificate, for example), eqls can trust it instead:
-name its header in `EQLS_DEVICE_HEADER` and the allowed devices in `EQLS_PAGE_DEVICES`. The token field disappears on
-those devices and a stored token is deleted. Uploads from `eqld` always need the token.
+Everybody who reaches the server may look at characters, items and layouts. Changing layouts in the web UI and reading
+device logs is only for devices that a reverse proxy has identified, by a client certificate for example: name its
+header in `EQLS_DEVICE_HEADER` and the devices in `EQLS_PAGE_DEVICES`. Without them the web UI is read-only. The browser
+never gets a password or token.
 
 Write each device on its own line, exactly as the proxy sends it. Some proxies encode special characters, so `Zoé` may
 arrive as `Zo%C3%A9`. A name with other than visible ASCII characters can't arrive at all, and eqls refuses to start
-with one. The page has to be opened under `EQLS_PUBLIC_URL`; under any other address it still asks for the token.
+with one. The page has to be opened under `EQLS_PUBLIC_URL`; under any other address it is read-only.
 
 Only turn this on if the proxy removes that header from what clients send. Whoever reaches eqls without going through
 the proxy can make the header up, and then change layouts and read device logs. So let nothing else reach eqls
-directly, except programs you trust with the token anyway, such as `eqld`.
+directly, except `eqld`.
+
+`eqld` uploads with `EQLS_UPLOAD_KEY`. That key opens the uploads and the saving of a layout, for `[skin] export`, and
+nothing else.
 
 ## README screenshots
 

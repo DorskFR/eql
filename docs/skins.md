@@ -2,7 +2,7 @@
 
 How eqld installs a layout designed in the web UI, how one UI is shared across resolutions, and how in-game changes are sent back. The `[skin]` keys are listed in [eqld.md](eqld.md#configuration).
 
-Creating and saving layouts in the designer needs the machine token. Installation happens only while the game is closed; `/loadskin <name>` is still typed by hand.
+Creating and saving layouts in the designer needs a [listed device](development.md#who-may-change-things). Installation happens only while the game is closed; `/loadskin <name>` is still typed by hand.
 
 ## Keeping the skin installed
 
@@ -81,13 +81,12 @@ POST /api/v1/layouts/{name}/clone/{preset}
 
 The light presets keep player, target, group, pet, one hotbar and the spell gems
 and hide the rest, which leaves the middle of the screen empty to play in. Build
-a channel out of them in two calls:
+a channel out of them in two calls, from the browser console of a listed device with
+the web UI open:
 
-```sh
-curl -X POST -H "authorization: Bearer $TOKEN" \
-  $EQLS_URL/api/v1/layouts/light%401600x900/clone/light-16x9
-curl -X POST -H "authorization: Bearer $TOKEN" \
-  $EQLS_URL/api/v1/layouts/light%401440x900/clone/light-16x10
+```js
+await fetch('/api/v1/layouts/light%401600x900/clone/light-16x9', { method: 'POST' })
+await fetch('/api/v1/layouts/light%401440x900/clone/light-16x10', { method: 'POST' })
 ```
 
 Then point the machine at `channel = "light"` and `/loadskin light`.

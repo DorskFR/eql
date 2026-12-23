@@ -41,7 +41,8 @@ up() {
     cargo build -q -p eqls
     (cd web && npm run build >/dev/null)
     export DATABASE_URL="postgres://eql:eql@127.0.0.1:$PG_PORT/eql"
-    EQLS_MACHINE_TOKEN=$TOKEN LISTEN_ADDR="127.0.0.1:$PORT" WEB_DIST=web/build \
+    EQLS_DEVICE_HEADER=x-demo-device EQLS_PAGE_DEVICES=demo EQLS_PUBLIC_URL="http://127.0.0.1:$PORT" \
+        EQLS_UPLOAD_KEY=$TOKEN LISTEN_ADDR="127.0.0.1:$PORT" WEB_DIST=web/build \
         target/debug/eqls >"$RUN/eqls.log" 2>&1 &
     echo $! >"$RUN/eqls.pid"
     until curl -fsS "http://127.0.0.1:$PORT/readyz" >/dev/null 2>&1; do sleep 1; done
@@ -115,7 +116,8 @@ JSON
     printf '{"character":"%s","server":"%s","fights":%s}' \
         "$CHARACTER" "$SERVER" "$(cat fixtures/fights/eql_fights_Dorsk_erudin.json)" | post POST fights
 
-    post POST layouts/demo/clone-default </dev/null
+    curl -fsS -X POST -H "x-demo-device: demo" -H "sec-fetch-site: same-origin" \
+        -H "origin: http://127.0.0.1:$PORT" "$API/layouts/demo/clone-default" >/dev/null
 
     echo "eqls is serving fake data on http://127.0.0.1:$PORT/c/$SERVER/$CHARACTER"
 }

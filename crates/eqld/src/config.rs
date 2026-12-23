@@ -1331,8 +1331,8 @@ mod tests {
     #[test]
     fn the_token_can_come_from_a_named_environment_variable_instead_of_the_file() {
         let from_env = parsed(
-            r#"token_env = "EQLS_MACHINE_TOKEN""#,
-            &[("EQLS_MACHINE_TOKEN", "s3cret")],
+            r#"token_env = "EQLS_UPLOAD_KEY""#,
+            &[("EQLS_UPLOAD_KEY", "s3cret")],
         )
         .unwrap();
         assert_eq!(from_env.api.token, "s3cret");
@@ -1343,18 +1343,18 @@ mod tests {
 
         for (api, env, says) in [
             (
-                r#"token_env = "EQLS_MACHINE_TOKEN""#,
+                r#"token_env = "EQLS_UPLOAD_KEY""#,
                 &[][..],
-                "EQLS_MACHINE_TOKEN",
+                "EQLS_UPLOAD_KEY",
             ),
             (
-                r#"token_env = "EQLS_MACHINE_TOKEN""#,
-                &[("EQLS_MACHINE_TOKEN", " ")][..],
-                "EQLS_MACHINE_TOKEN",
+                r#"token_env = "EQLS_UPLOAD_KEY""#,
+                &[("EQLS_UPLOAD_KEY", " ")][..],
+                "EQLS_UPLOAD_KEY",
             ),
             (
-                "token = \"inline\"\ntoken_env = \"EQLS_MACHINE_TOKEN\"",
-                &[("EQLS_MACHINE_TOKEN", "s3cret")][..],
+                "token = \"inline\"\ntoken_env = \"EQLS_UPLOAD_KEY\"",
+                &[("EQLS_UPLOAD_KEY", "s3cret")][..],
                 "not both",
             ),
             ("", &[][..], "api.token"),

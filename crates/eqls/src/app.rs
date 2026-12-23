@@ -1,5 +1,7 @@
 use crate::{
-    access::{require_machine_token, require_machine_token_or_device, DeviceAccess},
+    access::{
+        require_page_device, require_upload_key, require_upload_key_or_page_device, DeviceAccess,
+    },
     characters, devices, events, fights, harvest,
     icons::{self, cache::IconCache},
     inventory, items, layouts,
@@ -24,7 +26,7 @@ use tower_http::services::{ServeDir, ServeFile};
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
-    pub machine_token: Arc<str>,
+    pub upload_key: Arc<str>,
     pub hmm_endpoint: Option<Arc<str>>,
     pub device_access: Option<Arc<DeviceAccess>>,
     clock: SharedClock,
@@ -32,22 +34,22 @@ pub struct AppState {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("EQLS_MACHINE_TOKEN is blank; refusing to serve machine endpoints without a token")]
-pub struct BlankMachineToken;
+#[error("EQLS_UPLOAD_KEY is not set; eqld needs it to upload")]
+pub struct BlankUploadKey;
 
-/// A blank token would match a request that sends no Authorization header.
-pub fn machine_token(raw: &str) -> Result<Arc<str>, BlankMachineToken> {
+/// A blank key would match a request that sends no Authorization header.
+pub fn upload_key(raw: &str) -> Result<Arc<str>, BlankUploadKey> {
     if raw.trim().is_empty() {
-        return Err(BlankMachineToken);
+        return Err(BlankUploadKey);
     }
     Ok(Arc::from(raw))
 }
 
 impl AppState {
-    pub fn new(pool: PgPool, machine_token: Arc<str>, clock: SharedClock) -> Self {
+    pub fn new(pool: PgPool, upload_key: Arc<str>, clock: SharedClock) -> Self {
         Self {
             pool,
-            machine_token,
+            upload_key,
             hmm_endpoint: None,
             device_access: None,
             clock,
@@ -81,15 +83,17 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
         .merge(fights::router::machine())
         .merge(icons::router::machine())
         .merge(devices::router::machine())
-        .layer(from_fn_with_state(state.clone(), require_machine_token));
+        .layer(from_fn_with_state(state.clone(), require_upload_key));
 
     let page = Router::new()
         .merge(layouts::router::page())
         .merge(devices::router::page())
-        .layer(from_fn_with_state(
-            state.clone(),
-            require_machine_token_or_device,
-        ));
+        .layer(from_fn_with_state(state.clone(), require_page_device));
+
+    let save = layouts::router::save().layer(from_fn_with_state(
+        state.clone(),
+        require_upload_key_or_page_device,
+    ));
 
     let api = Router::new()
         .route("/api/v1/version", get(version))
@@ -103,7 +107,8 @@ pub fn router(state: AppState, web_dist: PathBuf) -> Router {
         .merge(items::router::public())
         .merge(layouts::router::public())
         .merge(machine)
-        .merge(page);
+        .merge(page)
+        .merge(save);
 
     let index = web_dist.join("index.html");
     let web = ServeDir::new(web_dist).fallback(ServeFile::new(index));
@@ -129,7 +134,7 @@ async fn ui_config(State(state): State<AppState>, headers: HeaderMap) -> impl In
     let access = state.device_access.as_deref();
     let config = serde_json::json!({
         "hmmEndpoint": state.hmm_endpoint.as_deref(),
-        "tokenFreeOrigin": access.and_then(|access| access.token_free_origin(&headers)),
+        "editOrigin": access.and_then(|access| access.edit_origin(&headers)),
     });
     ([(header::CACHE_CONTROL, "no-store")], Json(config))
 }
@@ -183,7 +188,7 @@ mod tests {
     async fn ui_config_hides_hmm_unless_configured() {
         assert_eq!(
             get_json(test_app(), "/api/v1/ui-config").await,
-            serde_json::json!({ "hmmEndpoint": null, "tokenFreeOrigin": null })
+            serde_json::json!({ "hmmEndpoint": null, "editOrigin": null })
         );
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
@@ -200,21 +205,21 @@ mod tests {
             let app = router(state, PathBuf::from("web/build"));
             assert_eq!(
                 get_json(app, "/api/v1/ui-config").await,
-                serde_json::json!({ "hmmEndpoint": expected, "tokenFreeOrigin": null })
+                serde_json::json!({ "hmmEndpoint": expected, "editOrigin": null })
             );
         }
     }
 
     #[test]
-    fn a_blank_machine_token_is_refused_at_startup() {
+    fn a_blank_upload_key_is_refused_at_startup() {
         for blank in ["", " ", "\t\n"] {
-            assert!(machine_token(blank).is_err(), "{blank:?}");
+            assert!(upload_key(blank).is_err(), "{blank:?}");
         }
-        assert_eq!(&*machine_token("s3cret").unwrap(), "s3cret");
+        assert_eq!(&*upload_key("s3cret").unwrap(), "s3cret");
     }
 
     #[tokio::test]
-    async fn a_blank_machine_token_lets_no_request_through() {
+    async fn a_blank_upload_key_lets_no_request_through() {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .acquire_timeout(std::time::Duration::from_millis(250))
             .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
@@ -226,7 +231,8 @@ mod tests {
             );
             for authorization in [None, Some("Bearer "), Some("Bearer  ")] {
                 let mut request = Request::builder()
-                    .uri("/api/v1/devices")
+                    .method("POST")
+                    .uri("/api/v1/device-logs")
                     .header("content-type", "application/json");
                 if let Some(value) = authorization {
                     request = request.header("authorization", value);
@@ -240,7 +246,7 @@ mod tests {
                 assert_eq!(
                     status,
                     StatusCode::UNAUTHORIZED,
-                    "token {blank:?}, header {authorization:?}"
+                    "key {blank:?}, header {authorization:?}"
                 );
             }
         }

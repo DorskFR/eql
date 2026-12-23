@@ -29,11 +29,11 @@ Magelo-style. `eqld` uploads the client's dumps and logs; `eqls` stores them in 
 # compose.yaml
 services:
   eqls:
-    image: ghcr.io/dorskfr/eqls:0.26.1
+    image: ghcr.io/dorskfr/eqls:0.29.0
     ports: ["8080:8080"]
     environment:
       DATABASE_URL: postgres://eql:eql@db/eql
-      EQLS_MACHINE_TOKEN: change-me
+      EQLS_UPLOAD_KEY: change-me
     depends_on: [db]
   db:
     image: pgautoupgrade/pgautoupgrade:18-alpine
@@ -50,10 +50,10 @@ curl http://localhost:8080/version
 ```
 
 ```
-{"version":"0.26.1"}
+{"version":"0.29.0"}
 ```
 
-UI at http://localhost:8080. Reads are public, writes need `EQLS_MACHINE_TOKEN`. Back up `./data`. Fill the item database once (slow): `docker compose exec eqls eqls scrape`.
+UI at http://localhost:8080. Reads are public, `eqld` uploads with `EQLS_UPLOAD_KEY`, and layouts can be changed from [devices you list](docs/development.md#who-may-change-things). Back up `./data`. Fill the item database once (slow): `docker compose exec eqls eqls scrape`.
 
 ### 2. Run the daemon on the game machine
 
@@ -114,7 +114,7 @@ Full reference: [docs/eqld.md](docs/eqld.md). eqls variables: [docs/development.
 | eqld key | Default | Effect |
 |---|---|---|
 | `game.root` | required | The game folder, the one holding `eqgame.exe` |
-| `api.url`, `api.token` | required | eqls base URL and its machine token |
+| `api.url`, `api.token` | required | eqls base URL and its `EQLS_UPLOAD_KEY` |
 | `socials.enabled` | `false` | Keep the `EQLD` button applied after each session |
 | `skin.enabled`, `skin.layout` | `false`, none | Keep a layout from the server installed |
 | `tools.log_reader.enabled` | `false` | Run the log reader and upload fights, quests and lifetime stats |
@@ -128,7 +128,7 @@ Bump the image tag in `compose.yaml`, then `docker compose pull && docker compos
 - Items missing from the fan wiki have no stats.
 - HP and mana are estimates; creation-time point allocation is not in the dumps.
 - Social and skin are written only while the game is closed.
-- No accounts: one machine token per server, all profiles public.
+- No accounts: one upload key per server, all profiles public.
 - Phones: [docs/winlator.md](docs/winlator.md).
 
 ## Development

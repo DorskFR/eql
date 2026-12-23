@@ -4,7 +4,7 @@ set -e
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+scripts/with-test-db.sh cargo test --workspace
 cd "$root/web"
 npm run check
 npm test

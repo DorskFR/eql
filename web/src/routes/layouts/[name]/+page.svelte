@@ -14,10 +14,9 @@
 		Stack,
 		Text
 	} from '@dorsk/tsumikit';
-	import { machineToken } from '#lib/access.svelte.ts';
+	import { access } from '#lib/access.svelte.ts';
 	import { bundleUrl, endpoints, type LayoutStyle, type Rect } from '#lib/api.ts';
 	import { clamp, SNAP_STEP, snap, validate } from '#lib/layout.ts';
-	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayout } from '#lib/queries.ts';
 
@@ -148,8 +147,7 @@
 		failed = false;
 		message = '';
 		try {
-			machineToken.remember();
-			const saved = await endpoints.saveLayout(machineToken.value, name, {
+			const saved = await endpoints.saveLayout(name, {
 				screen_w: screenW,
 				screen_h: screenH,
 				layout,
@@ -204,12 +202,13 @@
 					<Field label={m.designer_skin_name()} for="skin-name">
 						<Input id="skin-name" bind:value={skin} mono size="sm" />
 					</Field>
-					<TokenField id="editor-token" hint={m.designer_token_hint()} size="sm" />
 				</Cluster>
 				<Cluster gap="var(--sp-2)">
-					<Button variant="primary" disabled={saving || !machineToken.ready} onclick={save}>
-						{saving ? m.designer_saving() : m.designer_save()}
-					</Button>
+					{#if access.mayEdit}
+						<Button variant="primary" disabled={saving} onclick={save}>
+							{saving ? m.designer_saving() : m.designer_save()}
+						</Button>
+					{/if}
 					<Button as="a" href={bundleUrl(name, skin)}>{m.designer_download_bundle()}</Button>
 					<CopyButton text={`/loadskin ${skin}`} label={m.designer_copy_loadskin()} />
 				</Cluster>

@@ -12,7 +12,7 @@ async fn device_logs_land_dedupe_and_read_back_in_order() {
     };
 
     let post =
-        |body: String| layout_write("POST", "/api/v1/device-logs", Some("s3cret"), &body.clone());
+        |body: String| key_request("POST", "/api/v1/device-logs", Some("s3cret"), &body.clone());
     let now = OffsetDateTime::now_utc().unix_timestamp();
     let first = format!(
         r#"{{"device":"phone","session":"s1","seq":0,"dropped":0,"at":{now},
@@ -42,13 +42,7 @@ async fn device_logs_land_dedupe_and_read_back_in_order() {
     );
     assert_eq!(json_of(&app, post(other)).await.0, StatusCode::ACCEPTED);
 
-    let read = |uri: &str| {
-        Request::builder()
-            .uri(uri.to_string())
-            .header("authorization", "Bearer s3cret")
-            .body(Body::empty())
-            .unwrap()
-    };
+    let read = |uri: &str| page_request("GET", uri, "");
 
     let (status, devices) = json_of(&app, read("/api/v1/devices")).await;
     assert_eq!(status, StatusCode::OK);
@@ -85,9 +79,9 @@ async fn device_logs_land_dedupe_and_read_back_in_order() {
 }
 
 #[tokio::test]
-async fn device_logs_need_the_machine_token_and_refuse_empty_uploads() {
+async fn device_logs_need_the_upload_key_and_refuse_empty_uploads() {
     for request in [
-        layout_write("POST", "/api/v1/device-logs", None, "{}"),
+        key_request("POST", "/api/v1/device-logs", None, "{}"),
         Request::builder()
             .uri("/api/v1/devices")
             .body(Body::empty())
@@ -98,7 +92,7 @@ async fn device_logs_need_the_machine_token_and_refuse_empty_uploads() {
 
     let empty = r#"{"device":"phone","session":"s1","seq":0,"lines":[]}"#;
     assert_eq!(
-        status_of(layout_write(
+        status_of(key_request(
             "POST",
             "/api/v1/device-logs",
             Some("s3cret"),
@@ -110,7 +104,7 @@ async fn device_logs_need_the_machine_token_and_refuse_empty_uploads() {
 
     let nameless = r#"{"device":" ","session":"s1","seq":0,"lines":["x"]}"#;
     assert_eq!(
-        status_of(layout_write(
+        status_of(key_request(
             "POST",
             "/api/v1/device-logs",
             Some("s3cret"),

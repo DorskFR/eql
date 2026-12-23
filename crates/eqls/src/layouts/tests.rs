@@ -11,12 +11,12 @@ const SIMPLE_LAYOUT: &str = r#"{"screen_w":3840,"screen_h":2160,
     "layout":{"PlayerWindow":[420,1290,660,320],"MainChat":[420,1830,1480,310]}}"#;
 
 #[tokio::test]
-async fn layout_writes_need_the_machine_token() {
+async fn layout_writes_need_the_key_or_a_listed_device() {
     for request in [
-        layout_write("PUT", "/api/v1/layouts/mine", None, SIMPLE_LAYOUT),
-        layout_write("PUT", "/api/v1/layouts/mine", Some("wrong"), SIMPLE_LAYOUT),
-        layout_write("DELETE", "/api/v1/layouts/mine", None, ""),
-        layout_write("POST", "/api/v1/layouts/mine/clone-default", None, ""),
+        key_request("PUT", "/api/v1/layouts/mine", None, SIMPLE_LAYOUT),
+        key_request("PUT", "/api/v1/layouts/mine", Some("wrong"), SIMPLE_LAYOUT),
+        key_request("DELETE", "/api/v1/layouts/mine", None, ""),
+        key_request("POST", "/api/v1/layouts/mine/clone-default", None, ""),
     ] {
         assert_eq!(status_of(request).await, StatusCode::UNAUTHORIZED);
     }
@@ -67,7 +67,7 @@ async fn layout_reads_are_public_and_the_window_list_needs_no_database() {
 #[tokio::test]
 async fn a_bad_screen_size_is_rejected_before_the_database() {
     let body = r#"{"screen_w":0,"screen_h":2160,"layout":{}}"#;
-    let request = layout_write("PUT", "/api/v1/layouts/mine", Some("s3cret"), body);
+    let request = key_request("PUT", "/api/v1/layouts/mine", Some("s3cret"), body);
     assert_eq!(status_of(request).await, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
@@ -78,12 +78,7 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
     };
     let (status, cloned) = json_of(
         &app,
-        layout_write(
-            "POST",
-            "/api/v1/layouts/dorskui/clone-default",
-            Some("s3cret"),
-            "",
-        ),
+        page_request("POST", "/api/v1/layouts/dorskui/clone-default", ""),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -96,7 +91,7 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
                   "MainChat":[3000,2000,2000,500]}}"#;
     let (status, stored) = json_of(
         &app,
-        layout_write(
+        key_request(
             "PUT",
             "/api/v1/layouts/dorskui",
             Some("s3cret"),
@@ -170,10 +165,9 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
 
     let (status, light) = json_of(
         &app,
-        layout_write(
+        page_request(
             "POST",
             "/api/v1/layouts/light%401600x900/clone/light-16x9",
-            Some("s3cret"),
             "",
         ),
     )
@@ -206,10 +200,9 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
 
     let missing_preset = app
         .clone()
-        .oneshot(layout_write(
+        .oneshot(page_request(
             "POST",
             "/api/v1/layouts/nope/clone/no-such-preset",
-            Some("s3cret"),
             "",
         ))
         .await
@@ -219,7 +212,7 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
     let unknown = r#"{"screen_w":3840,"screen_h":2160,"layout":{"BankWindow":[0,0,10,10]}}"#;
     let (status, error) = json_of(
         &app,
-        layout_write("PUT", "/api/v1/layouts/bad", Some("s3cret"), unknown),
+        key_request("PUT", "/api/v1/layouts/bad", Some("s3cret"), unknown),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "storing is permissive");
@@ -238,23 +231,13 @@ async fn layouts_round_trip_and_produce_a_downloadable_bundle() {
 
     let deleted = app
         .clone()
-        .oneshot(layout_write(
-            "DELETE",
-            "/api/v1/layouts/bad",
-            Some("s3cret"),
-            "",
-        ))
+        .oneshot(page_request("DELETE", "/api/v1/layouts/bad", ""))
         .await
         .unwrap();
     assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
     let missing = app
         .clone()
-        .oneshot(layout_write(
-            "DELETE",
-            "/api/v1/layouts/bad",
-            Some("s3cret"),
-            "",
-        ))
+        .oneshot(page_request("DELETE", "/api/v1/layouts/bad", ""))
         .await
         .unwrap();
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
