@@ -14,6 +14,7 @@
 	} from '@dorsk/tsumikit';
 	import { machineToken } from '#lib/access.svelte.ts';
 	import { endpoints, type DeviceSummary, type SessionLog, type SessionSummary } from '#lib/api.ts';
+	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let devices = $state<DeviceSummary[]>([]);
@@ -65,11 +66,7 @@
 
 	<Card>
 		<Cluster gap="var(--sp-2)" align="flex-end">
-			{#if machineToken.needed}
-				<Field label={m.common_machine_token()} for="devices-token" hint={m.devices_token_hint()}>
-					<Input id="devices-token" type="password" bind:value={machineToken.value} mono size="sm" />
-				</Field>
-			{/if}
+			<TokenField id="devices-token" hint={m.devices_token_hint()} size="sm" />
 			<Button variant="primary" disabled={!machineToken.ready || busy} onclick={load}>
 				{busy ? m.devices_loading() : m.devices_load()}
 			</Button>

@@ -4,7 +4,7 @@
 use crate::{app::AppState, error::AppError};
 use axum::{
     extract::{Request, State},
-    http::{header, HeaderMap, HeaderName, Method, Uri},
+    http::{header, HeaderMap, HeaderName, HeaderValue, Method, Uri},
     middleware::Next,
     response::Response,
 };
@@ -12,11 +12,13 @@ use axum::{
 #[derive(Debug, thiserror::Error)]
 pub enum DeviceAccessError {
     #[error("EQLS_DEVICE_HEADER {0:?} is not a header name")]
-    BadHeader(String),
+    Header(String),
     #[error(
         "EQLS_PUBLIC_URL must be set to the page's own http(s) address when EQLS_DEVICE_HEADER is"
     )]
-    BadPublicUrl,
+    PublicUrl,
+    #[error("EQLS_PAGE_DEVICES: {0:?} can never match, a header value has only visible ASCII characters; write it as the proxy sends it")]
+    Device(String),
 }
 
 /// The header is only worth trusting behind a proxy that removes the client's own copy.
@@ -28,8 +30,19 @@ pub struct DeviceAccess {
 }
 
 impl DeviceAccess {
-    /// `None` without a header name. An empty list of devices lets nobody in.
-    pub fn from_settings(
+    pub fn from_env(
+        setting: impl Fn(&str) -> Option<String>,
+    ) -> Result<Option<Self>, DeviceAccessError> {
+        Self::from_settings(
+            setting("EQLS_DEVICE_HEADER").as_deref(),
+            setting("EQLS_PAGE_DEVICES").as_deref(),
+            setting("EQLS_PUBLIC_URL").as_deref(),
+        )
+    }
+
+    /// `None` without a header name. `devices` has one per line, because a line break is the
+    /// one separator no header value can contain. An empty list lets nobody in.
+    fn from_settings(
         header: Option<&str>,
         devices: Option<&str>,
         public_url: Option<&str>,
@@ -39,17 +52,23 @@ impl DeviceAccess {
         };
         let header = raw
             .parse()
-            .map_err(|_| DeviceAccessError::BadHeader(raw.to_owned()))?;
+            .map_err(|_| DeviceAccessError::Header(raw.to_owned()))?;
         let origin = public_url
             .and_then(origin_of)
-            .ok_or(DeviceAccessError::BadPublicUrl)?;
+            .ok_or(DeviceAccessError::PublicUrl)?;
         let devices = devices
             .unwrap_or_default()
-            .split(',')
+            .lines()
             .map(str::trim)
             .filter(|d| !d.is_empty())
-            .map(str::to_owned)
-            .collect();
+            .map(|d| {
+                if d.bytes().all(|b| (0x20..0x7f).contains(&b)) {
+                    Ok(d.to_owned())
+                } else {
+                    Err(DeviceAccessError::Device(d.to_owned()))
+                }
+            })
+            .collect::<Result<_, _>>()?;
         Ok(Some(Self {
             header,
             devices,
@@ -57,7 +76,14 @@ impl DeviceAccess {
         }))
     }
 
-    pub fn admits(&self, headers: &HeaderMap) -> bool {
+    /// Where the page may do without the token, told only to a device that may, and only if its
+    /// browser sends what [`require_machine_token_or_device`] will ask for.
+    pub fn token_free_origin(&self, headers: &HeaderMap) -> Option<&str> {
+        (self.admits(headers) && self.sent_by_the_page(&Method::GET, headers))
+            .then_some(self.origin.as_str())
+    }
+
+    fn admits(&self, headers: &HeaderMap) -> bool {
         let mut values = headers.get_all(&self.header).iter();
         let (Some(value), None) = (values.next(), values.next()) else {
             return false;
@@ -79,12 +105,19 @@ impl DeviceAccess {
     }
 }
 
+/// As browsers write it in `Origin`: lower case, without the scheme's default port.
 fn origin_of(url: &str) -> Option<String> {
     let uri: Uri = url.trim().parse().ok()?;
-    let scheme = uri.scheme_str().filter(|s| ["http", "https"].contains(s))?;
-    let authority = uri.authority()?.as_str();
-    (uri.path() == "/" && uri.query().is_none() && !authority.contains('@'))
-        .then(|| format!("{scheme}://{}", authority.to_ascii_lowercase()))
+    let scheme = uri.scheme_str()?;
+    let default_port = match scheme {
+        "http" => ":80",
+        "https" => ":443",
+        _ => return None,
+    };
+    let authority = uri.authority()?.as_str().to_ascii_lowercase();
+    let host = authority.strip_suffix(default_port).unwrap_or(&authority);
+    (uri.path() == "/" && uri.query().is_none() && !host.contains('@') && !host.ends_with(':'))
+        .then(|| format!("{scheme}://{host}"))
 }
 
 pub async fn require_machine_token(
@@ -113,7 +146,12 @@ pub async fn require_machine_token_or_device(
             return Err(AppError::ForeignOrigin);
         }
     }
-    Ok(next.run(request).await)
+    let mut response = next.run(request).await;
+    // Without an Authorization header a cache could keep the answer for somebody else.
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
 }
 
 fn has_machine_token(state: &AppState, headers: &HeaderMap) -> bool {
@@ -150,6 +188,7 @@ mod tests {
         Router,
     };
     use std::path::PathBuf;
+    use tower::ServiceExt;
 
     const PAGE_ROUTES: [(&str, &str); 7] = [
         ("GET", "/api/v1/devices"),
@@ -180,7 +219,7 @@ mod tests {
     }
 
     fn page_app() -> Router {
-        app_with(Some("x-device"), "laptop, Zoe's phone")
+        app_with(Some("x-device"), "laptop\nZoe's phone, old\n")
     }
 
     fn request(method: &str, uri: &str, headers: &[(&str, &str)]) -> Request<Body> {
@@ -206,9 +245,12 @@ mod tests {
 
     #[tokio::test]
     async fn a_listed_device_uses_the_page_without_a_token() {
-        for (method, uri) in PAGE_ROUTES {
-            let status = status_of_request(&page_app(), request(method, uri, &PAGE)).await;
-            assert_eq!(status, LET_IN, "{method} {uri}");
+        for device in ["laptop", "Zoe's phone, old"] {
+            for (method, uri) in PAGE_ROUTES {
+                let headers = [("x-device", device), PAGE[1], PAGE[2]];
+                let status = status_of_request(&page_app(), request(method, uri, &headers)).await;
+                assert_eq!(status, LET_IN, "{method} {uri} {device}");
+            }
         }
     }
 
@@ -239,10 +281,12 @@ mod tests {
             (page_app(), &["tablet"]),
             (page_app(), &["Laptop"]),
             (page_app(), &["laptop, Zoe's phone"]),
+            (page_app(), &["Zoe's phone"]),
+            (page_app(), &["old"]),
             (page_app(), &["laptop", "laptop"]),
             (page_app(), &["tablet", "laptop"]),
             (app_with(Some("x-device"), ""), &["laptop"]),
-            (app_with(Some("x-device"), " , "), &[""]),
+            (app_with(Some("x-device"), " \n \n"), &[""]),
         ] {
             for (method, uri) in PAGE_ROUTES {
                 let status = status_of_request(&app, request(method, uri, &sent(names))).await;
@@ -305,43 +349,112 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_page_learns_whether_this_device_needs_the_token() {
-        for (app, headers, needed) in [
-            (test_app(), &PAGE[..1], true),
-            (page_app(), &PAGE[..1], false),
-            (page_app(), &[], true),
-            (page_app(), &[("x-device", "tablet")], true),
+    async fn the_page_learns_where_it_needs_no_token() {
+        let free = serde_json::json!("https://eql.example");
+        let none = serde_json::Value::Null;
+        for (app, headers, expected) in [
+            (page_app(), &PAGE[..2], &free),
+            (test_app(), &PAGE[..2], &none),
+            (page_app(), &PAGE[..1], &none),
+            (page_app(), &PAGE[1..2], &none),
+            (page_app(), &[("x-device", "tablet"), PAGE[1]], &none),
+            (
+                page_app(),
+                &[PAGE[0], ("sec-fetch-site", "cross-site")],
+                &none,
+            ),
         ] {
             let (_, config) = json_of(&app, request("GET", "/api/v1/ui-config", headers)).await;
-            assert_eq!(config["tokenNeeded"], needed, "{headers:?}");
+            assert_eq!(&config["tokenFreeOrigin"], expected, "{headers:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn answers_that_depend_on_the_device_are_not_cached() {
+        for (method, uri) in PAGE_ROUTES
+            .into_iter()
+            .chain([("GET", "/api/v1/ui-config")])
+        {
+            let response = page_app()
+                .oneshot(request(method, uri, &PAGE))
+                .await
+                .unwrap();
+            assert_eq!(
+                response.headers()["cache-control"],
+                "no-store",
+                "{method} {uri}"
+            );
+        }
+    }
+
+    fn settings(url: &str, devices: &str) -> Result<Option<DeviceAccess>, DeviceAccessError> {
+        DeviceAccess::from_settings(Some("X-Device"), Some(devices), Some(url))
     }
 
     #[test]
     fn half_a_setup_is_refused_at_startup() {
-        let from = |header, url| DeviceAccess::from_settings(Some(header), Some("laptop"), url);
         for url in [
-            None,
-            Some(""),
-            Some("eql.example"),
-            Some("ftp://eql.example"),
-            Some("https://eql.example/app"),
-            Some("https://eql.example/?a=b"),
-            Some("https://me@eql.example"),
+            "",
+            "eql.example",
+            "ftp://eql.example",
+            "https://eql.example/app",
+            "https://eql.example/?a=b",
+            "https://me@eql.example",
+            "https://eql.example:",
         ] {
+            let result = settings(url, "laptop");
             assert!(
-                matches!(from("x-device", url), Err(DeviceAccessError::BadPublicUrl)),
+                matches!(result, Err(DeviceAccessError::PublicUrl)),
                 "{url:?}"
             );
         }
-        assert!(matches!(
-            from("x device", Some("https://eql.example")),
-            Err(DeviceAccessError::BadHeader(_))
-        ));
-        for url in ["https://eql.example", " https://EQL.example/ "] {
-            let access = from("X-Device", Some(url)).unwrap().unwrap();
-            assert_eq!(access.origin, "https://eql.example");
+        for (header, url) in [
+            ("x-device", None),
+            ("x device", Some("https://eql.example")),
+        ] {
+            assert!(DeviceAccess::from_settings(Some(header), Some("laptop"), url).is_err());
         }
+        for devices in ["laptop\nZoé", "lap\ttop"] {
+            let result = settings("https://eql.example", devices);
+            assert!(
+                matches!(result, Err(DeviceAccessError::Device(_))),
+                "{devices:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_origin_is_written_as_browsers_send_it() {
+        for (url, origin) in [
+            ("https://eql.example", "https://eql.example"),
+            (" https://EQL.example/ ", "https://eql.example"),
+            ("https://eql.example:443", "https://eql.example"),
+            ("http://eql.example:80/", "http://eql.example"),
+            ("http://eql.example:443", "http://eql.example:443"),
+            ("https://eql.example:8443", "https://eql.example:8443"),
+            ("http://[::1]:80", "http://[::1]"),
+        ] {
+            assert_eq!(settings(url, "").unwrap().unwrap().origin, origin, "{url}");
+        }
+    }
+
+    #[test]
+    fn the_settings_have_the_documented_names() {
+        let docs = include_str!("../../../docs/development.md");
+        let setting = |name: &str| {
+            assert!(
+                docs.contains(&format!("| `{name}` |")),
+                "{name} is not documented"
+            );
+            Some(match name {
+                "EQLS_DEVICE_HEADER" => "x-device".to_owned(),
+                "EQLS_PAGE_DEVICES" => "laptop".to_owned(),
+                _ => "https://eql.example".to_owned(),
+            })
+        };
+        let access = DeviceAccess::from_env(setting).unwrap();
+        assert_eq!(access, settings("https://eql.example", "laptop").unwrap());
+        assert_eq!(DeviceAccess::from_env(|_| None).unwrap(), None);
     }
 
     #[test]

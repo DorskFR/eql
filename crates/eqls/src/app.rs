@@ -6,7 +6,7 @@ use crate::{
 };
 use axum::{
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     middleware::from_fn_with_state,
     response::{IntoResponse, Response},
     routing::get,
@@ -125,12 +125,13 @@ async fn version() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }))
 }
 
-async fn ui_config(State(state): State<AppState>, headers: HeaderMap) -> Json<serde_json::Value> {
+async fn ui_config(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
     let access = state.device_access.as_deref();
-    Json(serde_json::json!({
+    let config = serde_json::json!({
         "hmmEndpoint": state.hmm_endpoint.as_deref(),
-        "tokenNeeded": !access.is_some_and(|access| access.admits(&headers)),
-    }))
+        "tokenFreeOrigin": access.and_then(|access| access.token_free_origin(&headers)),
+    });
+    ([(header::CACHE_CONTROL, "no-store")], Json(config))
 }
 
 async fn readyz(State(state): State<AppState>) -> Response {
@@ -182,7 +183,7 @@ mod tests {
     async fn ui_config_hides_hmm_unless_configured() {
         assert_eq!(
             get_json(test_app(), "/api/v1/ui-config").await,
-            serde_json::json!({ "hmmEndpoint": null, "tokenNeeded": true })
+            serde_json::json!({ "hmmEndpoint": null, "tokenFreeOrigin": null })
         );
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody:nobody@127.0.0.1:1/nothing")
@@ -199,7 +200,7 @@ mod tests {
             let app = router(state, PathBuf::from("web/build"));
             assert_eq!(
                 get_json(app, "/api/v1/ui-config").await,
-                serde_json::json!({ "hmmEndpoint": expected, "tokenNeeded": true })
+                serde_json::json!({ "hmmEndpoint": expected, "tokenFreeOrigin": null })
             );
         }
     }

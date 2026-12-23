@@ -80,12 +80,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::spawn(migrate_forever(pool.clone()));
 
-    let setting = |name| std::env::var(name).ok();
-    let device_access = DeviceAccess::from_settings(
-        setting("EQLS_DEVICE_HEADER").as_deref(),
-        setting("EQLS_PAGE_DEVICES").as_deref(),
-        setting("EQLS_PUBLIC_URL").as_deref(),
-    )?;
+    let device_access = DeviceAccess::from_env(|name| std::env::var(name).ok())?;
     let state = AppState::new(pool, machine_token, eql_core::clock::system())
         .with_device_access(device_access)
         .with_hmm_endpoint(std::env::var("EQLS_HMM_ENDPOINT").ok());

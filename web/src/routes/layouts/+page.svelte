@@ -19,6 +19,7 @@
 	} from '@dorsk/tsumikit';
 	import { machineToken } from '#lib/access.svelte.ts';
 	import { endpoints, type LayoutSummary } from '#lib/api.ts';
+	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayouts } from '#lib/queries.ts';
 
@@ -113,18 +114,7 @@
 				<Field label={m.layouts_name_label()} for="new-layout-name">
 					<Input id="new-layout-name" bind:value={newName} mono />
 				</Field>
-				{#if machineToken.needed}
-					<Field
-						label={m.common_machine_token()}
-						for="new-layout-token"
-						hint={m.layouts_token_hint()}
-						error={error || undefined}
-					>
-						<Input id="new-layout-token" type="password" bind:value={machineToken.value} mono />
-					</Field>
-				{:else if error}
-					<Text tone="danger">{error}</Text>
-				{/if}
+				<TokenField id="new-layout-token" hint={m.layouts_token_hint()} {error} />
 			</Stack>
 		{/snippet}
 		{#snippet footer()}

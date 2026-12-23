@@ -17,6 +17,7 @@
 	import { machineToken } from '#lib/access.svelte.ts';
 	import { bundleUrl, endpoints, type LayoutStyle, type Rect } from '#lib/api.ts';
 	import { clamp, SNAP_STEP, snap, validate } from '#lib/layout.ts';
+	import TokenField from '#lib/TokenField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useLayout } from '#lib/queries.ts';
 
@@ -203,15 +204,7 @@
 					<Field label={m.designer_skin_name()} for="skin-name">
 						<Input id="skin-name" bind:value={skin} mono size="sm" />
 					</Field>
-					{#if machineToken.needed}
-						<Field
-							label={m.common_machine_token()}
-							for="editor-token"
-							hint={m.designer_token_hint()}
-						>
-							<Input id="editor-token" type="password" bind:value={machineToken.value} mono size="sm" />
-						</Field>
-					{/if}
+					<TokenField id="editor-token" hint={m.designer_token_hint()} size="sm" />
 				</Cluster>
 				<Cluster gap="var(--sp-2)">
 					<Button variant="primary" disabled={saving || !machineToken.ready} onclick={save}>
