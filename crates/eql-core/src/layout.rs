@@ -121,6 +121,47 @@ fn integer(section: &str, key: &str) -> Option<i32> {
     value(section, key)?.parse().ok()
 }
 
+/// Content scale, which the window rects cannot express: the template bakes
+/// 225 `<Font>` tags and a 64px spell gem, and a phone and a 4K monitor want
+/// different ones at the same pixel count. Empty means leave the template be.
+/// `hidden` and `bare` name ini sections, not layout windows, so they also
+/// reach panels the skin never positions.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(default)]
+pub struct Style {
+    pub font_shift: i32,
+    pub gem: Option<i32>,
+    pub hidden: Vec<String>,
+    pub bare: Vec<String>,
+}
+
+impl Style {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+
+    pub fn hides(&self, section: &str) -> bool {
+        self.hidden.iter().any(|name| name == section)
+    }
+
+    pub fn strips(&self, section: &str) -> bool {
+        self.bare.iter().any(|name| name == section)
+    }
+
+    /// EQ only ships fonts 1..=5; a shift that would leave that range clamps
+    /// rather than producing a tag the client silently ignores.
+    pub fn shift_font(&self, font: i32) -> i32 {
+        (font + self.font_shift).clamp(1, 5)
+    }
+
+    /// The template draws a 40px icon inside a 64px gem; a resized gem keeps
+    /// that ratio so the art stays centred.
+    pub fn icon_for(&self, gem: i32) -> i32 {
+        (i64::from(gem) * 40 / 64) as i32
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,46 +212,5 @@ mod tests {
                 .0
                 .is_empty()
         );
-    }
-}
-
-/// Content scale, which the window rects cannot express: the template bakes
-/// 225 `<Font>` tags and a 64px spell gem, and a phone and a 4K monitor want
-/// different ones at the same pixel count. Empty means leave the template be.
-/// `hidden` and `bare` name ini sections, not layout windows, so they also
-/// reach panels the skin never positions.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(default)]
-pub struct Style {
-    pub font_shift: i32,
-    pub gem: Option<i32>,
-    pub hidden: Vec<String>,
-    pub bare: Vec<String>,
-}
-
-impl Style {
-    pub fn is_default(&self) -> bool {
-        *self == Self::default()
-    }
-
-    pub fn hides(&self, section: &str) -> bool {
-        self.hidden.iter().any(|name| name == section)
-    }
-
-    pub fn strips(&self, section: &str) -> bool {
-        self.bare.iter().any(|name| name == section)
-    }
-
-    /// EQ only ships fonts 1..=5; a shift that would leave that range clamps
-    /// rather than producing a tag the client silently ignores.
-    pub fn shift_font(&self, font: i32) -> i32 {
-        (font + self.font_shift).clamp(1, 5)
-    }
-
-    /// The template draws a 40px icon inside a 64px gem; a resized gem keeps
-    /// that ratio so the art stays centred.
-    pub fn icon_for(&self, gem: i32) -> i32 {
-        (i64::from(gem) * 40 / 64) as i32
     }
 }

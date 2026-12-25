@@ -137,7 +137,7 @@ impl TestDb {
             .connect_with(server.clone().database(&name))
             .await
             .unwrap();
-        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        crate::migrate::run(&pool).await.unwrap();
         Some(Self { server, name, pool })
     }
 }

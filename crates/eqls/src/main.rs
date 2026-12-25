@@ -14,6 +14,7 @@ mod inventory;
 mod itemdump;
 mod items;
 mod layouts;
+mod migrate;
 mod page;
 mod scrape;
 mod skin;
@@ -50,7 +51,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 async fn scrape_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let pool = connect()?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    migrate::run(&pool).await?;
     scrape::run(&pool, args).await?;
     pool.close().await;
     Ok(())
@@ -58,7 +59,7 @@ async fn scrape_command(args: &[String]) -> Result<(), Box<dyn std::error::Error
 
 async fn reparse_command() -> Result<(), Box<dyn std::error::Error>> {
     let pool = connect()?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    migrate::run(&pool).await?;
     scrape::reparse(&pool).await?;
     pool.close().await;
     Ok(())
@@ -66,7 +67,7 @@ async fn reparse_command() -> Result<(), Box<dyn std::error::Error>> {
 
 async fn item_dump_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let pool = connect()?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    migrate::run(&pool).await?;
     itemdump::run(&pool, args).await?;
     pool.close().await;
     Ok(())
@@ -106,7 +107,7 @@ fn connect() -> Result<sqlx::PgPool, Box<dyn std::error::Error>> {
 /// unreachable.
 async fn migrate_forever(pool: sqlx::PgPool) {
     loop {
-        match sqlx::migrate!("./migrations").run(&pool).await {
+        match migrate::run(&pool).await {
             Ok(()) => {
                 tracing::info!("migrations applied");
                 return;
