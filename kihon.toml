@@ -1,0 +1,9 @@
+web = "web"
+commit = ["rust-format", "design"]
+gate = ["cargo clippy --workspace --all-targets -- -D warnings", "scripts/with-test-db.sh cargo test --workspace", "(cd web && npm run check && npm test)"]
+
+[[run]]
+name = "web lint"
+on = "pre-commit"
+when = ["web/src/*.ts"]
+command = "cd web && git diff --cached --name-only --diff-filter=ACMR --relative -- 'src/*.ts' | xargs -r npx biome lint --no-errors-on-unmatched"
