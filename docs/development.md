@@ -13,7 +13,7 @@
 
 ## Checks
 
-`.githooks/pre-commit` checks formatting and lint of staged files, `.githooks/pre-push` runs clippy, the tests and `svelte-check`. CI runs:
+The checks are listed in `kihon.toml`: at a commit formatting and lint of staged files, at a push clippy, the tests and `svelte-check`. CI runs:
 
 ```sh
 cargo fmt --all --check
